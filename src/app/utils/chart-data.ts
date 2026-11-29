@@ -18,6 +18,8 @@ export interface MonthTotal {
   saved: number;
   /** The calendar month in progress, so its numbers are not final. */
   current: boolean;
+  /** A month after the one in progress (a future-dated expense made its record early). */
+  upcoming: boolean;
 }
 
 export interface CategoryAverage {
@@ -94,19 +96,28 @@ export function monthTotals(
         budget: budgetIn(e.MonthName),
         saved: wage - spent,
         current: when.year === now.getFullYear() && when.month === now.getMonth(),
+        upcoming:
+          when.year > now.getFullYear() ||
+          (when.year === now.getFullYear() && when.month > now.getMonth()),
       };
     });
 }
 
-/** The last 6 or 12 month records, or all of them. */
+/**
+ * The last 6 or 12 finished months, followed by the month in progress (and any upcoming ones),
+ * or every month. Counting finished months keeps "6M" an average of six whole months.
+ */
 export function inRange(months: MonthTotal[], range: ChartRange): MonthTotal[] {
   if (range === 'all') return months;
-  return months.slice(-(range === '6m' ? 6 : 12));
+  const done = finished(months);
+  const size = range === '6m' ? 6 : 12;
+  if (done.length <= size) return months;
+  return months.slice(months.indexOf(done[done.length - size]));
 }
 
 /** Finished months only: the month in progress would drag every average down. */
 export function finished(months: MonthTotal[]): MonthTotal[] {
-  return months.filter((m) => !m.current);
+  return months.filter((m) => !m.current && !m.upcoming);
 }
 
 export function averageMonth(months: MonthTotal[]): { spent: number; saved: number; count: number } {
