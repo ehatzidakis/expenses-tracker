@@ -11,16 +11,16 @@ colors:
   ink-2: "#d3c6b1"
   ink-3: "#b0a08c"
   ink-4: "#95836f"
-  ember: "#e5703a"
-  ember-ink: "#ee7d48"
-  ember-soft: "#f2ae85"
-  ember-deep: "#3a1d10"
+  ember: "#9db9e0"
+  ember-ink: "#b0c9ea"
+  ember-soft: "#cddcf2"
+  ember-deep: "#172030"
   avocado: "#8fa35a"
   avocado-ink: "#a9bc74"
   avocado-deep: "#263016"
-  cherry: "#f0566b"
-  cherry-fill: "#a8283b"
-  cherry-deep: "#3a1418"
+  cherry: "#e8524a"
+  cherry-fill: "#b3192b"
+  cherry-deep: "#3a1210"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
@@ -265,13 +265,15 @@ The world was chosen in place of the previous cool indigo-glass dashboard of equ
 
 ## Colors
 
-A warm, low-light palette: walnut and cream neutrals, one burnt-orange family, and two status hues used sparingly.
+A low-light palette: warm walnut and cream neutrals, one cool pastel-blue accent family, and two status hues used sparingly.
+
+The accent and the cherry reds are on trial (marked in `src/styles.css`). The accent tokens keep their `ember` names from the burnt-orange original (#e5703a), so "ember" throughout this file means the accent, whatever its hue.
 
 ### Primary
-- **Ember** (ember): the selection and action colour. Used for the selected pill, the primary button, the active tab rule, focus outlines and focused field borders, text selection, the caret, the fill of every budget bar, the Spending chart's columns (at 50% unless selected), the typical-month bars and the Swings bars, and the track of a switch that is on. At 20% it is the well behind an active segment or a picked category tile.
-- **Ember Ink** (ember-ink): ember lifted for text and hover. Used for the active tab label, primary button hover, tappable text hints ("Add amount" on a kiosk request), and the semibold "ahead of pace" caution in rows and in notification notices.
-- **Ember Soft** (ember-soft): a pale apricot used only as the hover of ember-ink text links. Never an amount.
-- **Ember Deep** (ember-deep): a dark ember well behind the settings avatar while stealth mode is on.
+- **Dusk Blue** (ember): a soft pastel blue, the selection and action colour. Used for the selected pill, the primary button, the active tab rule, focus outlines and focused field borders, text selection, the caret, the fill of every budget bar, the Spending chart's columns (at 50% unless selected), the typical-month bars and the Swings bars, and the track of a switch that is on. At 20% it is the well behind an active segment or a picked category tile.
+- **Dusk Blue Ink** (ember-ink): the accent lifted for text and hover. Used for the active tab label, primary button hover, tappable text hints ("Add amount" on a kiosk request), and the semibold "ahead of pace" caution on category rows. That caution is switched off for now (commented out, not removed), so rows show the plain amount left instead.
+- **Dusk Blue Soft** (ember-soft): a pale powder blue used only as the hover of ember-ink text links. Never an amount.
+- **Dusk Blue Deep** (ember-deep): a dark navy well behind the settings avatar while stealth mode is on.
 
 ### Secondary
 - **Avocado** (avocado): on pace, budget left, money saved, "Left to save", and the Saving chart's columns and key swatch. **Avocado Ink** (avocado-ink) is the lighter text form for income figures in lists, money owed to me in Splitzes ("Owes me", "Owes you"), success text, and the "Saved" confirmation on the Add tab. **Avocado Deep** (avocado-deep) is the dark well behind success messages (at 60%, with an avocado border at 30%).
