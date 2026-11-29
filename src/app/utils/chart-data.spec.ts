@@ -52,10 +52,41 @@ describe('chart data', () => {
     expect(months[2].current).toBe(true);
   });
 
-  it('keeps the newest months for a range', () => {
+  it('keeps every month when the range holds fewer finished months than it asks for', () => {
     const months = monthTotals(EXPENSES, budgetFor, now);
     expect(inRange(months, '6m').map((m) => m.id)).toEqual(['a', 'b', 'c']);
-    expect(inRange([...months, ...months, ...months, ...months, ...months], '12m')).toHaveLength(12);
+  });
+
+  describe('ranges count finished months', () => {
+    // Fourteen finished months (September 2025 to October 2026), November in progress, and a
+    // December record made early by a future-dated expense.
+    const records = Array.from({ length: 16 }, (_, i) => {
+      const first = new Date(2025, 8 + i, 1);
+      const name = `${first.toLocaleString('en-US', { month: 'long' })} ${first.getFullYear()}`;
+      return month(`m${i}`, name, { Supermarket: 100 });
+    });
+    const months = monthTotals(records, budgetFor, now);
+
+    it('flags a month after the one in progress as upcoming, not finished', () => {
+      expect(months.at(-1)).toMatchObject({ monthName: 'December 2026', upcoming: true });
+      expect(months.at(-2)).toMatchObject({ current: true, upcoming: false });
+      expect(months.filter((m) => m.upcoming)).toHaveLength(1);
+    });
+
+    it('6M is the last six finished months, with the month in progress and upcoming ones after', () => {
+      const range = inRange(months, '6m');
+      expect(range.map((m) => m.monthName)).toHaveLength(8);
+      expect(range[0].monthName).toBe('May 2026');
+      expect(range.at(-1)?.monthName).toBe('December 2026');
+      expect(averageMonth(range).count).toBe(6);
+    });
+
+    it('12M is the last twelve finished months', () => {
+      const range = inRange(months, '12m');
+      expect(range[0].monthName).toBe('November 2025');
+      expect(averageMonth(range).count).toBe(12);
+      expect(categorySwings(records, range)[0].mean).toBe(100);
+    });
   });
 
   it('averages finished months only', () => {
@@ -115,10 +146,10 @@ describe('budgets that changed over time', () => {
     expect(months.map((m) => m.budget)).toEqual([100, 62.5]);
   });
 
-  it('compares a category average with the average of those months’ budgets', () => {
+  it('compares a category average with today’s budget, not the budgets those months had', () => {
     const months = monthTotals(records, budgetFor, now);
     const gym = categoryAverages(records, months, budgetFor).find((row) => row.name === 'Gym');
-    expect(gym?.budget).toBe(81.25);
+    expect(gym?.budget).toBe(62.5);
     expect(categoryAverages(records, months, budgetFor).find((r) => r.name === 'Cats')?.budget).toBeNull();
   });
 });

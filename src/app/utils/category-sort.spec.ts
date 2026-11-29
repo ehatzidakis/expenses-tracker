@@ -8,6 +8,7 @@ const row = (name: string, amount: number, budget: number | null, extra: Partial
   amount,
   budget,
   monthlyAverage: null,
+  previousMonthlyAverage: null,
   isAllTime: false,
   percentage: 0,
   overallBudget: null,

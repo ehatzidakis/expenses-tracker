@@ -56,6 +56,10 @@ function setup(
 const supermarketAverage = (service: ExpenseStateService) =>
   service.allTimeCategoryBreakdown().find((item) => item.name === 'Supermarket')?.monthlyAverage;
 
+const supermarketPrevious = (service: ExpenseStateService) =>
+  service.allTimeCategoryBreakdown().find((item) => item.name === 'Supermarket')
+    ?.previousMonthlyAverage;
+
 describe('ExpenseStateService', () => {
   it('keeps all-time monthly averages available when a month is selected', () => {
     const service = setup([month('1', monthName(1), 200), month('2', monthName(0), 100)]);
@@ -78,21 +82,40 @@ describe('ExpenseStateService', () => {
     expect(supermarketAverage(service)).toBe(150);
   });
 
-  it('rounds the average up to the next multiple of 5', () => {
-    // (276 + 277.7) / 2 = 276.85, which rounds up to 280 rather than to the nearest 275.
+  it('rounds the average to whole euros', () => {
+    // (276 + 277.7) / 2 = 276.85, so small month-to-month moves still show.
     const service = setup([
       month('1', monthName(2), 276),
       month('2', monthName(1), 277.7),
       month('3', monthName(0), 50),
     ]);
 
-    expect(supermarketAverage(service)).toBe(280);
+    expect(supermarketAverage(service)).toBe(277);
   });
 
   it('averages every month when the current month has no record yet', () => {
     const service = setup([month('1', monthName(2), 100), month('2', monthName(1), 200)]);
 
     expect(supermarketAverage(service)).toBe(150);
+    expect(supermarketPrevious(service)).toBe(100);
+  });
+
+  it('keeps the average from before the last finished month, to show what that month did', () => {
+    const service = setup([
+      month('1', monthName(3), 100),
+      month('2', monthName(2), 200),
+      month('3', monthName(1), 600),
+      month('4', monthName(0), 50),
+    ]);
+
+    expect(supermarketAverage(service)).toBe(300);
+    expect(supermarketPrevious(service)).toBe(150);
+  });
+
+  it('has no earlier average with only one finished month', () => {
+    const service = setup([month('1', monthName(1), 200), month('2', monthName(0), 100)]);
+
+    expect(supermarketPrevious(service)).toBeNull();
   });
 
   it('judges a month by its own budget and All time by today’s', () => {

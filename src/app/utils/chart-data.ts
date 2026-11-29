@@ -18,12 +18,14 @@ export interface MonthTotal {
   saved: number;
   /** The calendar month in progress, so its numbers are not final. */
   current: boolean;
+  /** A month after the one in progress (a future-dated expense made its record early). */
+  upcoming: boolean;
 }
 
 export interface CategoryAverage {
   name: string;
   average: number;
-  /** Average of the budgets the averaged months had; null when none had one. */
+  /** Today's budget, so the average reads against what is set now; null when there is none. */
   budget: number | null;
 }
 
@@ -94,19 +96,28 @@ export function monthTotals(
         budget: budgetIn(e.MonthName),
         saved: wage - spent,
         current: when.year === now.getFullYear() && when.month === now.getMonth(),
+        upcoming:
+          when.year > now.getFullYear() ||
+          (when.year === now.getFullYear() && when.month > now.getMonth()),
       };
     });
 }
 
-/** The last 6 or 12 month records, or all of them. */
+/**
+ * The last 6 or 12 finished months, followed by the month in progress (and any upcoming ones),
+ * or every month. Counting finished months keeps "6M" an average of six whole months.
+ */
 export function inRange(months: MonthTotal[], range: ChartRange): MonthTotal[] {
   if (range === 'all') return months;
-  return months.slice(-(range === '6m' ? 6 : 12));
+  const done = finished(months);
+  const size = range === '6m' ? 6 : 12;
+  if (done.length <= size) return months;
+  return months.slice(months.indexOf(done[done.length - size]));
 }
 
 /** Finished months only: the month in progress would drag every average down. */
 export function finished(months: MonthTotal[]): MonthTotal[] {
-  return months.filter((m) => !m.current);
+  return months.filter((m) => !m.current && !m.upcoming);
 }
 
 export function averageMonth(months: MonthTotal[]): { spent: number; saved: number; count: number } {
@@ -117,13 +128,10 @@ export function averageMonth(months: MonthTotal[]): { spent: number; saved: numb
   return { spent, saved, count: done.length };
 }
 
-function averageBudget(records: Expense[], name: string, budgetFor: BudgetFor): number | null {
-  const budgets = records.map((e) => budgetFor(name, e.MonthName));
-  if (budgets.every((b) => b === null)) return null;
-  return budgets.reduce<number>((sum, b) => sum + (b ?? 0), 0) / budgets.length;
-}
-
-/** Monthly average per category over the given finished months, biggest first. */
+/**
+ * Monthly average per category over the given finished months, biggest first. Each is set
+ * against today's budget: a past budget says nothing about whether today's one fits.
+ */
 export function categoryAverages(
   expenses: Expense[],
   months: MonthTotal[],
@@ -136,7 +144,7 @@ export function categoryAverages(
     name,
     average:
       records.reduce((sum, e) => sum + (Number(e[name as keyof Expense]) || 0), 0) / records.length,
-    budget: averageBudget(records, name, budgetFor),
+    budget: budgetFor(name),
   })).sort((a, b) => b.average - a.average);
 }
 

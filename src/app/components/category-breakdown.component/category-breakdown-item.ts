@@ -3,7 +3,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { CategorySpend, getCategoryMeta } from '../../services/expense-state.service';
 import { Transaction } from '../../models/transaction.model';
 import { CategoryBreakdownDetailsComponent } from './category-breakdown-details';
-import { BreakdownRowComponent, RowTone } from '../breakdown-row/breakdown-row';
+import { BreakdownRowComponent, RowTone, StatusPart } from '../breakdown-row/breakdown-row';
 import { budgetStatus, categoryLabel } from '../../utils/period-pace';
 
 /** 0.334 → "33%"; a sliver that would round to 0 reads "<1%". */
@@ -26,6 +26,7 @@ function percent(fraction: number): string {
       [ratio]="ratio()"
       [tone]="tone()"
       [statusText]="statusText()"
+      [statusParts]="statusParts()"
       [meta]="meta()"
       [expanded]="expanded()"
       [dimmed]="dimmed()"
@@ -96,16 +97,8 @@ export class CategoryBreakdownItemComponent {
       this.showPercent() && budget > 0 ? ` (${percent(value / budget)})` : '';
 
     if (c.isAllTime) {
-      if (c.monthlyAverage === null) return `${money(c.amount)} in total`;
-      const avg = `Avg ${money(c.monthlyAverage)} a month`;
-      if (c.budget === null) return avg;
-      // Under a % sort, swap "vs budget" for how far the average sits over or under it.
-      if (this.showPercent()) {
-        const gap = c.monthlyAverage - budget;
-        if (this.tone() === 'over') return `${avg} · ${money(gap)} over${share(gap)}`;
-        if (this.tone() === 'ok') return `${avg} · ${money(-gap)} under${share(-gap)}`;
-      }
-      return `${avg} vs ${money(c.budget)} budget`;
+      const parts = this.statusParts();
+      return parts ? parts.map((part) => part.text).join('') : `${money(c.amount)} in total`;
     }
 
     const pace = this.pace();
@@ -124,6 +117,46 @@ export class CategoryBreakdownItemComponent {
       default:
         return 'Nothing spent yet';
     }
+  });
+
+  /**
+   * All time: "€277 (−€2) / €280". The average is green within budget and red over it, the
+   * change since the month just gone is red when it went up and green when down, and the
+   * budget stays plain. Null for months, and for a category with no average yet.
+   */
+  readonly statusParts = computed<StatusPart[] | null>(() => {
+    const c = this.category();
+    if (!c.isAllTime || c.monthlyAverage === null) return null;
+    // Averages are whole euros; a budget keeps its cents only when it has some.
+    const euros = (value: number) =>
+      `€${this.decimal.transform(value, Number.isInteger(value) ? '1.0-0' : '1.2-2')}`;
+    const tone = this.tone();
+    const verdict: StatusPart['tone'] = tone === 'over' ? 'over' : tone === 'none' ? 'muted' : 'ok';
+    const parts: StatusPart[] = [{ text: euros(c.monthlyAverage), tone: verdict }];
+
+    // Nothing when the month just gone didn't move the average.
+    const change =
+      c.previousMonthlyAverage === null ? 0 : c.monthlyAverage - c.previousMonthlyAverage;
+    if (Math.abs(change) >= 0.005) {
+      const sign = change > 0 ? '+' : '−';
+      parts.push({
+        text: ` (${sign}${euros(Math.abs(change))})`,
+        tone: change > 0 ? 'up' : 'down',
+      });
+    }
+
+    if (c.budget === null) return parts;
+    parts.push({ text: ' / ', tone: 'muted' }, { text: euros(c.budget), tone: 'ink' });
+
+    // Under a % sort, add how far the average sits over or under the budget.
+    if (this.showPercent() && c.budget > 0 && (tone === 'over' || tone === 'ok')) {
+      const gap = Math.abs(c.monthlyAverage - c.budget) / c.budget;
+      parts.push({
+        text: ` · ${percent(gap)} ${tone === 'over' ? 'over' : 'under'}`,
+        tone: verdict,
+      });
+    }
+    return parts;
   });
 
   readonly meta = computed(() => {

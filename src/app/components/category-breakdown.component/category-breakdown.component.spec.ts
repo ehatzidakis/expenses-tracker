@@ -10,6 +10,7 @@ const categories = [
     name: 'Utilities',
     amount: 25,
     monthlyAverage: null,
+    previousMonthlyAverage: null,
     isAllTime: false,
     percentage: 100,
     budget: 110,
@@ -144,23 +145,50 @@ describe('CategoryBreakdownComponent', () => {
     }
   });
 
-  it('adds over/under and its % to all-time rows under the % sorts', async () => {
+  it('shows all-time averages with last month’s change, adding over/under % under the % sorts', async () => {
     const allTime = { ...categories[0], isAllTime: true, amount: 1000 };
     fixture.componentRef.setInput('categories', [
-      { ...allTime, name: 'Gym', monthlyAverage: 80, budget: 65, isOverBudget: true },
-      { ...allTime, name: 'Utilities', monthlyAverage: 99, budget: 110 },
+      {
+        ...allTime,
+        name: 'Gym',
+        monthlyAverage: 80,
+        previousMonthlyAverage: 78,
+        budget: 65,
+        isOverBudget: true,
+      },
+      {
+        ...allTime,
+        name: 'Utilities',
+        monthlyAverage: 99,
+        previousMonthlyAverage: 101,
+        budget: 110,
+      },
+      { ...allTime, name: 'Personal', monthlyAverage: 40, budget: 62.5 },
     ]);
     const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
 
     try {
       await fixture.whenStable();
-      expect(text()).toContain('Avg €80.00 a month vs €65.00 budget');
-      expect(text()).not.toContain('%)');
+      expect(text()).toContain('€80 (+€2) / €65');
+      expect(text()).toContain('€99 (−€2) / €110');
+      expect(text()).toContain('€40 / €62.50');
+      expect(text()).not.toContain('Previously');
+      expect(text()).not.toContain('%');
+
+      // Average: red over budget, green within. Change: red up, green down. Budget: plain ink.
+      const spans = [...(fixture.nativeElement as HTMLElement).querySelectorAll('span')];
+      const colour = (content: string) =>
+        spans.find((span) => span.textContent === content)?.className ?? '';
+      expect(colour('€80')).toContain('text-cherry');
+      expect(colour('€99')).toContain('text-avocado');
+      expect(colour(' (+€2)')).toContain('text-cherry');
+      expect(colour(' (−€2)')).toContain('text-avocado');
+      expect(colour('€65')).toMatch(/\btext-ink\b/);
 
       component.setSort('over-desc');
       await fixture.whenStable();
-      expect(text()).toContain('Avg €80.00 a month · €15.00 over (23%)');
-      expect(text()).toContain('Avg €99.00 a month · €11.00 under (10%)');
+      expect(text()).toContain('€80 (+€2) / €65 · 23% over');
+      expect(text()).toContain('€99 (−€2) / €110 · 10% under');
     } finally {
       localStorage.removeItem('categorySort');
     }

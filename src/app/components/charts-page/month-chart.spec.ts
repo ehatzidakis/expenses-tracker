@@ -15,6 +15,7 @@ const months: MonthTotal[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((sho
   budget: 1330,
   saved: 1100 - i * 50,
   current: false,
+  upcoming: false,
 }));
 
 describe('MonthChartComponent pointer handling', () => {
@@ -80,6 +81,7 @@ describe('MonthChartComponent budgets per month', () => {
     budget,
     saved: 1540 - spent,
     current: false,
+    upcoming: false,
   });
 
   async function render(input: MonthTotal[]) {
