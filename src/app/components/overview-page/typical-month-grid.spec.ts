@@ -1,4 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { PrivacyService } from '../../services/privacy.service';
 
 import { TypicalMonthGridComponent, TypicalRow } from './typical-month-grid';
 
@@ -71,6 +74,17 @@ describe('TypicalMonthGridComponent', () => {
     const fixture = await render([row('Supermarket', 276.85, 280)], 'Cats, Gym');
 
     expect(squash(element(fixture).textContent)).toContain('Nothing spent · Cats, Gym');
+  });
+
+  it('blurs every figure while stealth mode is on', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: PrivacyService, useValue: { isPrivacyMode: signal(true) } }],
+    });
+    const fixture = await render([row('Supermarket', 276.85, 280), row('Gaming', 76.89, 75)]);
+    const figures = Array.from(element(fixture).querySelectorAll('[data-fit-cell]'));
+
+    expect(figures).toHaveLength(2);
+    for (const figure of figures) expect(figure.classList).toContain('blur-xs');
   });
 
   it('keeps figures masked in stealth mode and shrinking together', async () => {
