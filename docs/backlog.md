@@ -31,7 +31,7 @@ The tab ids in code are unchanged: `monthly | sumup | create | charts`.
 ## Context
 
 - **Stack:** Angular 22 standalone components, zoneless change detection, signals and `computed()`. TanStack Query for reads (`staleTime` 5 min, no refetch on window focus). Tailwind 4. Vitest. Firestore through `firebase/firestore/lite` (no realtime listeners, no offline cache). The service worker is enabled in production builds only. A `.vercel` folder suggests deployment on Vercel.
-- **Navigation:** there is no Angular Router. The four tabs (Budget, All time, Add, Charts; ids `monthly | sumup | create | charts`) are the `ExpenseStateService.activeTab` signal. Budget has a Month | Trips | One-offs switch (`budgetMode`). Settings and Splitzes open as bottom sheets; pending review is the Incoming tab in Splitzes, and budgets are edited in Settings.
+- **Navigation:** there is no Angular Router. The five tabs (Budget, Overview, Add, Splitz, Settings; ids `monthly | overview | create | splitz | settings`) are the `ExpenseStateService.activeTab` signal. Budget has a Month | Trips | One-offs switch (`budgetMode`); Overview has All time | Typical costs | Trends inner tabs, with the range switch inside Trends. Pending review is the Incoming tab in Splitz, and budgets are edited in Settings.
 - **Firestore collections:**
   - `transactions` - every expense, including split metadata and optional `adjustmentId` (trip link).
   - `expenses` - one document per month with an auto-generated ID, `MonthName` such as "October 2026", 12 category counters and `TotalWage`, mutated with `increment()`.
