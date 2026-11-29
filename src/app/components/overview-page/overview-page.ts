@@ -18,6 +18,7 @@ import { MonthChartComponent } from './month-chart';
 import { CategorySwingsComponent } from './category-swings';
 import { UtilitySumComponent } from '../utility-sum-component/utility-sum-component';
 import { CategoryAverageComponent } from '../category-average/category-average';
+import { AllTimeViewComponent } from '../all-time-view/all-time-view';
 
 const RANGES: ReadonlyArray<{ id: ChartRange; label: string }> = [
   { id: 'all', label: 'All' },
@@ -34,13 +35,13 @@ const VIEWS: ReadonlyArray<{ id: ChartView; label: string }> = [
   { id: 'swings', label: 'Swings' },
 ];
 
-type ChartSection = 'months' | 'typical' | 'costs';
+export type OverviewSection = 'alltime' | 'costs' | 'trends';
 
-/** The three kinds of look-back, one at a time under the range switch. */
-const SECTIONS: ReadonlyArray<{ id: ChartSection; label: string }> = [
-  { id: 'months', label: 'Month by month' },
-  { id: 'typical', label: 'Typical month' },
+/** The three ways of looking across periods, one at a time. */
+const SECTIONS: ReadonlyArray<{ id: OverviewSection; label: string }> = [
+  { id: 'alltime', label: 'All time' },
   { id: 'costs', label: 'Typical costs' },
+  { id: 'trends', label: 'Trends' },
 ];
 
 /** Inner tabs: plain labels over a hairline, the active one ember ink with a 2px ember rule. */
@@ -51,11 +52,12 @@ const TAB_ON =
 const TAB_OFF = 'text-ink-3 hover:text-ink';
 
 /**
- * The Charts tab: looking back across months. A range switch scopes "Month by month" and
- * "Typical month"; typical costs come from all-time totals kept in the database.
+ * The Overview tab: everything that looks across periods. All time (the default) and Typical
+ * costs cover every month on record; Trends has its own range switch for the average month, the
+ * month-by-month charts and each category's typical month.
  */
 @Component({
-  selector: 'app-charts-page',
+  selector: 'app-overview-page',
   standalone: true,
   imports: [
     DecimalPipe,
@@ -64,62 +66,65 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
     CategorySwingsComponent,
     UtilitySumComponent,
     CategoryAverageComponent,
+    AllTimeViewComponent,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <div class="flex flex-col gap-2">
-      <div role="group" aria-label="Range" [class]="frame + ' grid-cols-3'">
-        @for (option of ranges; track option.id) {
-          <button
-            type="button"
-            [class]="
-              segment(range() === option.id) +
-              ' disabled:cursor-default disabled:opacity-40 disabled:hover:text-ink-3'
-            "
-            [attr.aria-pressed]="range() === option.id"
-            [disabled]="section() === 'costs'"
-            (click)="range.set(option.id)"
-          >
-            {{ option.label }}
-          </button>
-        }
-      </div>
-
-      <div role="tablist" aria-label="Charts" class="grid grid-cols-3 border-b border-ink/10">
-        @for (option of sections; track option.id) {
-          <button
-            type="button"
-            role="tab"
-            [id]="'charts-tab-' + option.id"
-            [attr.aria-selected]="section() === option.id"
-            [attr.aria-controls]="'charts-panel-' + option.id"
-            [class]="tab(section() === option.id)"
-            (click)="section.set(option.id)"
-          >
-            {{ option.label }}
-          </button>
-        }
-      </div>
+    <div role="tablist" aria-label="Overview" class="grid grid-cols-3 border-b border-ink/10">
+      @for (option of sections; track option.id) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'overview-tab-' + option.id"
+          [attr.aria-selected]="section() === option.id"
+          [attr.aria-controls]="'overview-panel-' + option.id"
+          [class]="tab(section() === option.id)"
+          (click)="section.set(option.id)"
+        >
+          {{ option.label }}
+        </button>
+      }
     </div>
 
-    @if (section() === 'costs') {
+    @if (section() === 'alltime') {
       <div
         role="tabpanel"
-        id="charts-panel-costs"
-        aria-labelledby="charts-tab-costs"
+        id="overview-panel-alltime"
+        aria-labelledby="overview-tab-alltime"
         class="flex flex-col gap-6"
       >
-        <p class="text-[12px] text-ink-3">All time. The range doesn't apply here.</p>
+        <app-all-time-view />
+      </div>
+    } @else if (section() === 'costs') {
+      <div
+        role="tabpanel"
+        id="overview-panel-costs"
+        aria-labelledby="overview-tab-costs"
+        class="flex flex-col gap-6"
+      >
         <app-utility-sum />
         <app-category-average />
       </div>
     } @else {
       <div
         role="tabpanel"
-        [id]="'charts-panel-' + section()"
-        [attr.aria-labelledby]="'charts-tab-' + section()"
+        id="overview-panel-trends"
+        aria-labelledby="overview-tab-trends"
         class="flex flex-col gap-6"
       >
+        <div role="group" aria-label="Range" [class]="frame + ' grid-cols-3'">
+          @for (option of ranges; track option.id) {
+            <button
+              type="button"
+              [class]="segment(range() === option.id)"
+              [attr.aria-pressed]="range() === option.id"
+              (click)="range.set(option.id)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+
         @if (average().count > 0) {
           <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pt-1">
@@ -151,7 +156,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
         }
 
         @if (state.expensesQuery.isPending()) {
-          <div class="flex animate-pulse flex-col gap-5" aria-label="Loading charts">
+          <div class="flex animate-pulse flex-col gap-5" aria-label="Loading trends">
             <div class="h-64 rounded-xl bg-panel"></div>
             <div class="h-80 rounded-xl bg-panel/60"></div>
           </div>
@@ -171,7 +176,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
           <p class="border-y border-ink/10 py-6 text-[14px] text-ink-3">
             No months yet. Charts appear once you have logged a month.
           </p>
-        } @else if (section() === 'months') {
+        } @else {
           <div class="flex flex-col gap-3">
             <div role="group" aria-label="Chart" [class]="frame + ' grid-cols-3'">
               @for (option of views; track option.id) {
@@ -273,7 +278,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
               />
             }
           </div>
-        } @else {
+
           <div class="flex flex-col gap-2">
             <p class="text-[12px] text-ink-3">Each category's monthly average against its budget</p>
 
@@ -337,7 +342,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
     }
   `,
 })
-export class ChartsPageComponent {
+export class OverviewPageComponent {
   readonly state = inject(ExpenseStateService);
   private readonly budgets = inject(BudgetSettingsService);
 
@@ -347,7 +352,7 @@ export class ChartsPageComponent {
   protected readonly views = VIEWS;
   protected readonly sections = SECTIONS;
 
-  readonly section = signal<ChartSection>('months');
+  readonly section = signal<OverviewSection>('alltime');
   readonly range = signal<ChartRange>('all');
   readonly view = signal<ChartView>('spent');
   readonly selectedId = signal<string | null>(null);

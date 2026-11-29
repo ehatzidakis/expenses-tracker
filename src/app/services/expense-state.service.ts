@@ -16,7 +16,7 @@ export interface CategorySpend {
   isOverBudget: boolean;
 }
 
-export type AppTab = 'monthly' | 'charts' | 'create' | 'splitz' | 'settings';
+export type AppTab = 'monthly' | 'overview' | 'create' | 'splitz' | 'settings';
 
 /** Which period the Budget tab shows. */
 export type BudgetMode = 'month' | 'trips' | 'oneoffs' | 'alltime';
