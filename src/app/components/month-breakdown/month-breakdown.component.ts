@@ -12,6 +12,8 @@ interface MonthSummary {
   /** Saved, plus income one-offs, minus trips and expense one-offs ending that month. */
   net: number;
   adjustments: Adjustment[];
+  /** The month in progress ("so far"), a later one ("upcoming"), or a finished one. */
+  timing: 'finished' | 'current' | 'upcoming';
 }
 
 @Component({
@@ -23,7 +25,14 @@ interface MonthSummary {
       @for (month of monthSummaries(); track month.name) {
         <li class="py-3">
           <div class="flex items-baseline justify-between gap-3">
-            <h3 class="text-[15px] font-medium text-ink">{{ month.name }}</h3>
+            <h3 class="text-[15px] font-medium text-ink">
+              {{ month.name }}
+              @if (month.timing === 'current') {
+                <span class="text-[13px] font-normal text-ink-3">so far</span>
+              } @else if (month.timing === 'upcoming') {
+                <span class="text-[13px] font-normal text-ink-3">upcoming</span>
+              }
+            </h3>
             <!-- What the month left in the end: saved, plus income one-offs, minus trips and expenses. -->
             <span
               class="month-net shrink-0 text-[14px] font-medium tabular-nums"
@@ -56,7 +65,7 @@ interface MonthSummary {
           }
         </li>
       } @empty {
-        <li class="py-6 text-[13px] text-ink-3">No completed months yet.</li>
+        <li class="py-6 text-[13px] text-ink-3">No months yet.</li>
       }
     </ul>
   `,
@@ -85,11 +94,13 @@ export class MonthBreakdownComponent {
   readonly adjustments = input<Adjustment[]>([]);
 
   readonly monthSummaries = computed<MonthSummary[]>(() => {
-    const currentMonth = new Date();
-    const currentMonthKey = this.monthKeyFromDate(currentMonth);
+    // Every month is listed, like the totals above it; the month in progress and any later one
+    // (recorded early by a future-dated expense) are marked, since their figures aren't final.
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const currentMonthKey = this.monthKeyFromDate(now);
 
-    return this.months()
-      .filter((expense) => this.monthKey(expense.MonthName) !== currentMonthKey)
+    return [...this.months()]
       .sort((a, b) => this.monthTimestamp(b.MonthName) - this.monthTimestamp(a.MonthName))
       .map((expense) => {
         const spend = Object.entries(expense).reduce((sum, [key, value]) => {
@@ -107,12 +118,20 @@ export class MonthBreakdownComponent {
           saved,
         );
 
+        const timing: MonthSummary['timing'] =
+          this.monthKey(expense.MonthName) === currentMonthKey
+            ? 'current'
+            : this.monthTimestamp(expense.MonthName) > startOfMonth
+              ? 'upcoming'
+              : 'finished';
+
         return {
           name: expense.MonthName,
           spend,
           saved,
           net,
           adjustments,
+          timing,
         };
       });
   });
