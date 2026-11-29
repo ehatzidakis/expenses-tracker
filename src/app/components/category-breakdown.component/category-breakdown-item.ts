@@ -97,15 +97,23 @@ export class CategoryBreakdownItemComponent {
 
     if (c.isAllTime) {
       if (c.monthlyAverage === null) return `${money(c.amount)} in total`;
-      const avg = `Avg ${money(c.monthlyAverage)} a month`;
-      if (c.budget === null) return avg;
-      // Under a % sort, swap "vs budget" for how far the average sits over or under it.
-      if (this.showPercent()) {
-        const gap = c.monthlyAverage - budget;
-        if (this.tone() === 'over') return `${avg} · ${money(gap)} over${share(gap)}`;
-        if (this.tone() === 'ok') return `${avg} · ${money(-gap)} under${share(-gap)}`;
-      }
-      return `${avg} vs ${money(c.budget)} budget`;
+      // Averages are whole euros; a budget keeps its cents only when it has some.
+      const euros = (value: number) =>
+        `€${this.decimal.transform(value, Number.isInteger(value) ? '1.0-0' : '1.2-2')}`;
+      const against = (average: number) =>
+        c.budget === null ? euros(average) : `${euros(average)} / ${euros(c.budget)}`;
+      // Under a % sort, add how far the average sits over or under the budget.
+      const gap = c.monthlyAverage - budget;
+      const tone = this.tone();
+      const gapShare =
+        this.showPercent() && budget > 0 && (tone === 'over' || tone === 'ok')
+          ? ` (${percent(Math.abs(gap) / budget)} ${tone === 'over' ? 'over' : 'under'})`
+          : '';
+      // Today's average, then the one from before the month just gone counted.
+      const currently = `Currently ${against(c.monthlyAverage)}${gapShare}`;
+      return c.previousMonthlyAverage === null
+        ? currently
+        : `${currently} · Previously ${against(c.previousMonthlyAverage)}`;
     }
 
     const pace = this.pace();

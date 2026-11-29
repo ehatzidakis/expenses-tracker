@@ -7,6 +7,8 @@ export interface CategorySpend {
   name: string;
   amount: number;
   monthlyAverage: number | null;
+  /** All time: the monthly average before the newest finished month counted; null without one. */
+  previousMonthlyAverage: number | null;
   isAllTime: boolean;
   percentage: number;
   budget: number | null;
@@ -354,6 +356,21 @@ export class ExpenseStateService {
     const currentMonthName = `${now.toLocaleString('en-US', { month: 'long' })} ${now.getFullYear()}`;
     const currentMonthExpense = rawList.find((e) => e.MonthName === currentMonthName) ?? null;
 
+    // The newest finished month. "Previously" is the average from before it counted, so the start
+    // of a month shows what the month just gone did to each category.
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const lastFinished = isAllTime
+      ? rawList
+          .filter((e) => this.getTimestamp(e.MonthName) < startOfMonth)
+          .reduce<Expense | null>(
+            (latest, e) =>
+              !latest || this.getTimestamp(e.MonthName) > this.getTimestamp(latest.MonthName)
+                ? e
+                : latest,
+            null,
+          )
+      : null;
+
     const excludedKeys = ['id', 'MonthName', 'TotalWage'];
     const entries = Object.entries(expense).filter(([key]) => !excludedKeys.includes(key));
     const total = entries.reduce((sum, [_, val]) => sum + (Number(val) || 0), 0);
@@ -363,9 +380,18 @@ export class ExpenseStateService {
       const currentMonthValue = Number(currentMonthExpense?.[name as keyof Expense] ?? 0);
       const amountExcludingCurrent = isAllTime ? Math.max(0, amount - currentMonthValue) : amount;
       const monthsExcludingCurrent = Math.max(0, totalMonthsCount - (currentMonthExpense ? 1 : 0));
+      // Whole euros, so a month that moves an average by a euro or two still shows.
       const monthlyAverage =
         isAllTime && monthsExcludingCurrent > 0
-          ? Math.ceil(amountExcludingCurrent / monthsExcludingCurrent / 5) * 5
+          ? Math.round(amountExcludingCurrent / monthsExcludingCurrent)
+          : null;
+      const lastFinishedValue = Number(lastFinished?.[name as keyof Expense] ?? 0);
+      const previousMonthlyAverage =
+        lastFinished && monthsExcludingCurrent > 1
+          ? Math.round(
+              Math.max(0, amountExcludingCurrent - lastFinishedValue) /
+                (monthsExcludingCurrent - 1),
+            )
           : null;
       // A month is judged by the budget it had; All Time by today's, to show what needs changing.
       const budget = isAllTime
@@ -381,6 +407,7 @@ export class ExpenseStateService {
         name,
         amount,
         monthlyAverage,
+        previousMonthlyAverage,
         isAllTime,
         percentage: total > 0 ? (amount / total) * 100 : 0,
         budget,
