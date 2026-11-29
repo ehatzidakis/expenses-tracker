@@ -70,4 +70,21 @@ describe('FitRowDirective with fitCells', () => {
     // The wide cell fits at 100 / 170 ≈ 0.588; one --fit on the host serves both cells.
     expect(Number(host.style.getPropertyValue('--fit'))).toBeCloseTo(0.588, 2);
   });
+
+  it('pauses transitions only on the cells, so the rest of the group keeps animating', async () => {
+    const fixture = TestBed.createComponent(GroupHost);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const host = root.querySelector('[appFitRow]') as HTMLElement;
+    const cell = root.querySelector('.wide') as HTMLElement;
+    stubCell(cell, host, 170);
+    const hostMarks = vi.spyOn(host, 'setAttribute');
+    const cellMarks = vi.spyOn(cell, 'setAttribute');
+
+    resize();
+
+    expect(hostMarks).not.toHaveBeenCalledWith('data-fit-measuring', '');
+    expect(cellMarks).toHaveBeenCalledWith('data-fit-measuring', '');
+    expect(cell.hasAttribute('data-fit-measuring')).toBe(false);
+  });
 });

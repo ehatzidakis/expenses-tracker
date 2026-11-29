@@ -60,17 +60,18 @@ export class FitRowDirective {
     const row = this.host;
     const selector = this.fitCells();
     const boxes = selector ? Array.from(row.querySelectorAll<HTMLElement>(selector)) : [row];
-    // Transitions would report the previous size; see [data-fit-measuring] in styles.css.
-    row.setAttribute('data-fit-measuring', '');
+    // Transitions would report the previous size; see [data-fit-measuring] in styles.css. Only
+    // the measured boxes pause, so the rest of a group (bars, ticks) keeps animating.
+    for (const box of boxes) box.setAttribute('data-fit-measuring', '');
     try {
       const fits = (scale: number) => {
         row.style.setProperty('--fit', String(scale));
         return boxes.every((box) => !box.clientWidth || box.scrollWidth <= box.clientWidth);
       };
       row.style.setProperty('--fit', String(fitScale(fits)));
-      void row.scrollWidth; // apply the final size before transitions come back
+      for (const box of boxes) void box.scrollWidth; // apply the final size before transitions return
     } finally {
-      row.removeAttribute('data-fit-measuring');
+      for (const box of boxes) box.removeAttribute('data-fit-measuring');
     }
   }
 }
