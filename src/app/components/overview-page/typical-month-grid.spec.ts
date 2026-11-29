@@ -9,9 +9,6 @@ const row = (name: string, average: number, budget: number | null): TypicalRow =
   emoji: '•',
   average,
   budget,
-  over: budget !== null && average > budget + 0.005,
-  barPct: 50,
-  budgetPct: budget === null ? null : 60,
 });
 
 async function render(
@@ -31,9 +28,9 @@ const squash = (text: string | null | undefined) => (text ?? '').replace(/\s+/g,
 describe('TypicalMonthGridComponent', () => {
   it('lays rows out two to a row, largest first, left to right', async () => {
     const fixture = await render([
-      row('Supermarket', 277, 280),
-      row('Personal', 189, 200),
-      row('Gaming', 77, 75),
+      row('Supermarket', 276.85, 280),
+      row('Personal', 189.36, 200),
+      row('Gaming', 76.89, 75),
     ]);
     const grid = element(fixture).querySelector('ul');
     const cells = Array.from(grid?.querySelectorAll(':scope > li') ?? []);
@@ -48,43 +45,40 @@ describe('TypicalMonthGridComponent', () => {
     expect(cells[2].className).not.toContain('col-span');
   });
 
-  it('shows whole euros against the budget', async () => {
-    const fixture = await render([row('Supermarket', 277, 280), row('Gym', 40, 62.5)]);
+  it('shows each average to the cent against the budget', async () => {
+    const fixture = await render([
+      row('Supermarket', 276.85, 280),
+      row('Gym', 40, 62.5),
+      row('Cats', 0.17, 50),
+    ]);
     const figures = Array.from(element(fixture).querySelectorAll('[data-fit-cell]'));
 
-    expect(squash(figures[0].textContent)).toBe('€277 / €280');
-    expect(squash(figures[1].textContent)).toBe('€40 / €62.50');
+    expect(figures.map((figure) => squash(figure.textContent))).toEqual([
+      '€276.85 / €280',
+      '€40.00 / €62.50',
+      '€0.17 / €50',
+    ]);
   });
 
-  it('shows a category spent on but averaging under half a euro as "<€1", not "€0"', async () => {
-    // e.g. €2 once in twelve months averages €0.17, which rounds to 0.
-    const fixture = await render([row('Cats', 0, 50)]);
-    const figures = element(fixture).querySelector('[data-fit-cell]');
+  it('shows figures only, with no bars and no over line', async () => {
+    const fixture = await render([row('Gaming', 76.89, 75)]);
 
-    expect(squash(figures?.textContent)).toBe('<€1 / €50');
-  });
-
-  it('says how far over in words', async () => {
-    const fixture = await render([row('Gaming', 77, 75)]);
-    const over = element(fixture).querySelector('[data-over]');
-
-    expect(squash(over?.textContent)).toBe('€2 over');
-    expect(over?.className).toContain('text-cherry');
+    expect(element(fixture).querySelector('.bg-ember, .bg-cherry-fill, [data-over]')).toBeNull();
+    expect(squash(element(fixture).textContent)).not.toContain('over');
   });
 
   it('folds unused categories into one line', async () => {
-    const fixture = await render([row('Supermarket', 277, 280)], 'Cats, Gym');
+    const fixture = await render([row('Supermarket', 276.85, 280)], 'Cats, Gym');
 
     expect(squash(element(fixture).textContent)).toContain('Nothing spent · Cats, Gym');
   });
 
   it('keeps figures masked in stealth mode and shrinking together', async () => {
-    const fixture = await render([row('Supermarket', 277, 280), row('Gaming', 77, 75)]);
+    const fixture = await render([row('Supermarket', 276.85, 280), row('Gaming', 76.89, 75)]);
     const figures = Array.from(element(fixture).querySelectorAll('[data-fit-cell]'));
 
     expect(figures).toHaveLength(2);
     for (const figure of figures) expect(figure.hasAttribute('appsensitive')).toBe(true);
-    expect(element(fixture).querySelector('[data-over]')?.hasAttribute('appsensitive')).toBe(true);
     expect(element(fixture).querySelector('ul')?.getAttribute('fitcells')).toBe('[data-fit-cell]');
   });
 });

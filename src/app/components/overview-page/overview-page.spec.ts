@@ -142,7 +142,7 @@ describe('OverviewPageComponent', () => {
     expect(button(fixture, '6M')?.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('judges a category in whole euros, so €75.30 against €75 is not over', async () => {
+  it('shows each category average to the cent', async () => {
     const fixture = await render(
       [month('a', 2, { Supermarket: 75.3 }), month('b', 1, { Supermarket: 75.3 }), month('c', 0)],
       75,
@@ -150,8 +150,7 @@ describe('OverviewPageComponent', () => {
     await open(fixture, 'Trends');
     const grid = (fixture.nativeElement as HTMLElement).querySelector('app-typical-month-grid');
 
-    expect(grid?.textContent?.replace(/\s+/g, ' ')).toContain('€75 / €75');
-    expect(grid?.querySelector('[data-over]')).toBeNull();
+    expect(grid?.textContent?.replace(/\s+/g, ' ')).toContain('€75.30 / €75');
   });
 
   it('explains when no month in range has finished', async () => {

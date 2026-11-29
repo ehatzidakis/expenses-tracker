@@ -333,26 +333,18 @@ export class OverviewPageComponent {
     categoryAverages(this.state.expensesQuery.data() ?? [], this.months(), this.budgetFor),
   );
 
-  /**
-   * Ranked rows on one shared € scale, so bar lengths compare across categories. Averages are
-   * whole euros before anything is judged, so the figure, the colour and "over" always agree.
-   */
-  readonly typical = computed<TypicalRow[]>(() => {
-    const rows = this.averages()
+  /** Categories with spending in range, largest average first, to the cent. */
+  readonly typical = computed<TypicalRow[]>(() =>
+    this.averages()
       .filter((row) => row.average > 0.005)
-      .map((row) => ({ ...row, average: Math.round(row.average) }));
-    const peak = Math.max(1, ...rows.flatMap((row) => [row.average, row.budget ?? 0]));
-    return rows.map((row) => ({
-      name: row.name,
-      label: categoryLabel(row.name),
-      emoji: getCategoryMeta(row.name).emoji,
-      average: row.average,
-      budget: row.budget,
-      over: row.budget !== null && row.average > row.budget + 0.005,
-      barPct: (row.average / peak) * 100,
-      budgetPct: row.budget !== null ? (row.budget / peak) * 100 : null,
-    }));
-  });
+      .map((row) => ({
+        name: row.name,
+        label: categoryLabel(row.name),
+        emoji: getCategoryMeta(row.name).emoji,
+        average: row.average,
+        budget: row.budget,
+      })),
+  );
 
   readonly swings = computed(() =>
     categorySwings(this.state.expensesQuery.data() ?? [], this.months()),
