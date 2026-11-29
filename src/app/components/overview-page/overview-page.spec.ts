@@ -142,6 +142,18 @@ describe('OverviewPageComponent', () => {
     expect(button(fixture, '6M')?.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('judges a category in whole euros, so €75.30 against €75 is not over', async () => {
+    const fixture = await render(
+      [month('a', 2, { Supermarket: 75.3 }), month('b', 1, { Supermarket: 75.3 }), month('c', 0)],
+      75,
+    );
+    await open(fixture, 'Trends');
+    const grid = (fixture.nativeElement as HTMLElement).querySelector('app-typical-month-grid');
+
+    expect(grid?.textContent?.replace(/\s+/g, ' ')).toContain('€75 / €75');
+    expect(grid?.querySelector('[data-over]')).toBeNull();
+  });
+
   it('explains when no month in range has finished', async () => {
     const fixture = await render([month('c', 0, { Supermarket: 40 })]);
     await open(fixture, 'Trends');

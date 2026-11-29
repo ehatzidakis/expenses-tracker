@@ -19,6 +19,7 @@ import { CategorySwingsComponent } from './category-swings';
 import { UtilitySumComponent } from '../utility-sum-component/utility-sum-component';
 import { CategoryAverageComponent } from '../category-average/category-average';
 import { AllTimeViewComponent } from '../all-time-view/all-time-view';
+import { TypicalMonthGridComponent, TypicalRow } from './typical-month-grid';
 
 const RANGES: ReadonlyArray<{ id: ChartRange; label: string }> = [
   { id: 'all', label: 'All' },
@@ -67,6 +68,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
     UtilitySumComponent,
     CategoryAverageComponent,
     AllTimeViewComponent,
+    TypicalMonthGridComponent,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -280,6 +282,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
           </div>
 
           <div class="flex flex-col gap-2">
+            <h2 class="type-wide text-[13px] font-semibold uppercase text-ink-2">Typical month</h2>
             <p class="text-[12px] text-ink-3">Each category's monthly average against its budget</p>
 
             @if (typical().length === 0) {
@@ -287,54 +290,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
                 Averages appear once a month in this range has finished.
               </p>
             } @else {
-              <ul class="divide-y divide-ink/10 border-t border-ink/10">
-                @for (row of typical(); track row.name) {
-                  <li class="py-2.5">
-                    <div class="flex items-baseline justify-between gap-3">
-                      <span class="flex min-w-0 items-baseline gap-2">
-                        <span
-                          class="w-5 shrink-0 text-[13px] opacity-60 grayscale-[40%]"
-                          aria-hidden="true"
-                          >{{ row.emoji }}</span
-                        >
-                        <span class="truncate text-[15px] font-medium text-ink">{{
-                          row.label
-                        }}</span>
-                      </span>
-                      <span class="shrink-0 text-[13px] tabular-nums text-ink" appSensitive="xs">
-                        €{{ row.average | number: '1.2-2' }}
-                        @if (row.budget !== null) {
-                          <span class="text-ink-3">/ €{{ row.budget | number: '1.0-0' }}</span>
-                        }
-                      </span>
-                    </div>
-                    <div class="relative ml-7 mt-1.5 h-3" aria-hidden="true">
-                      <div class="absolute inset-x-0 top-1 h-1 rounded-full bg-ink/[0.07]"></div>
-                      <div
-                        class="absolute left-0 top-1 h-1 rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                        [class]="row.over ? 'bg-cherry-fill' : 'bg-ember'"
-                        [style.width.%]="row.barPct"
-                      ></div>
-                      @if (row.budgetPct !== null) {
-                        <div
-                          class="absolute top-0 h-3 w-[2px] -translate-x-1/2 rounded-full bg-ink shadow-[0_0_0_2px_var(--color-ground)] transition-[left] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                          [style.left.%]="row.budgetPct"
-                        ></div>
-                      }
-                    </div>
-                    @if (row.over) {
-                      <p class="ml-7 mt-1 text-[12px] font-semibold text-cherry" appSensitive="xs">
-                        €{{ row.average - row.budget! | number: '1.2-2' }} over budget on average
-                      </p>
-                    }
-                  </li>
-                }
-              </ul>
-              @if (unused().length) {
-                <p class="border-t border-ink/10 py-3 text-[13px] text-ink-3">
-                  Nothing spent · {{ unused() }}
-                </p>
-              }
+              <app-typical-month-grid [rows]="typical()" [unused]="unused()" />
             }
           </div>
         }
@@ -377,9 +333,14 @@ export class OverviewPageComponent {
     categoryAverages(this.state.expensesQuery.data() ?? [], this.months(), this.budgetFor),
   );
 
-  /** Ranked rows on one shared € scale, so bar lengths compare across categories. */
-  readonly typical = computed(() => {
-    const rows = this.averages().filter((row) => row.average > 0.005);
+  /**
+   * Ranked rows on one shared € scale, so bar lengths compare across categories. Averages are
+   * whole euros before anything is judged, so the figure, the colour and "over" always agree.
+   */
+  readonly typical = computed<TypicalRow[]>(() => {
+    const rows = this.averages()
+      .filter((row) => row.average > 0.005)
+      .map((row) => ({ ...row, average: Math.round(row.average) }));
     const peak = Math.max(1, ...rows.flatMap((row) => [row.average, row.budget ?? 0]));
     return rows.map((row) => ({
       name: row.name,
