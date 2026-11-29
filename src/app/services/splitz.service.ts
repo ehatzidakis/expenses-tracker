@@ -127,29 +127,33 @@ export class SplitzService {
   }
 
   async markDebtsSettled(debts: DebtEntry[], transactions: Transaction[]): Promise<void> {
-    const debtsByTransaction = new Map<string, DebtEntry[]>();
-    for (const debt of debts) {
-      const transactionDebts = debtsByTransaction.get(debt.transactionId) ?? [];
-      transactionDebts.push(debt);
-      debtsByTransaction.set(debt.transactionId, transactionDebts);
-    }
-
-    const updates: Promise<void>[] = [];
-    for (const [transactionId, transactionDebts] of debtsByTransaction) {
-      const transaction = transactions.find((item) => item.id === transactionId);
-      if (!transaction) continue;
-
-      const paidIds = [...(transaction.splitPaidPersonIds ?? [])];
-      for (const debt of transactionDebts) {
-        const paidId = debt.debtorId === 'me' ? 0 : debt.debtorId;
-        if (!paidIds.includes(paidId)) paidIds.push(paidId);
-      }
-
-      updates.push(this.transactionService.updateSplitPaidPersons(transactionId, paidIds));
-    }
-
-    await Promise.all(updates);
+    await Promise.all(
+      [...paidPersonUpdates(debts, transactions)].map(([transactionId, paidIds]) =>
+        this.transactionService.updateSplitPaidPersons(transactionId, paidIds),
+      ),
+    );
   }
+}
+
+/**
+ * The splitPaidPersonIds each transaction has once these debts are settled (0 stands for me),
+ * keyed by transaction id. Transactions not in the list are skipped.
+ */
+export function paidPersonUpdates(
+  debts: DebtEntry[],
+  transactions: Transaction[],
+): Map<string, number[]> {
+  const updates = new Map<string, number[]>();
+  for (const debt of debts) {
+    const transaction = transactions.find((item) => item.id === debt.transactionId);
+    if (!transaction) continue;
+
+    const paidIds = updates.get(debt.transactionId) ?? [...(transaction.splitPaidPersonIds ?? [])];
+    const paidId = debt.debtorId === 'me' ? 0 : debt.debtorId;
+    if (!paidIds.includes(paidId)) paidIds.push(paidId);
+    updates.set(debt.transactionId, paidIds);
+  }
+  return updates;
 }
 
 export function selectDebtsToSettle(

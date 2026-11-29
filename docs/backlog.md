@@ -74,7 +74,7 @@ The tab ids in code are unchanged: `monthly | sumup | create | charts`.
 | ------- | ---------------------------------------------- | -------- | -------- | ---------------- | ------ |
 | FIX-1   | "Current month" is the newest month document   | Fix      | P1       | -                | Open   |
 | FIX-2   | Editing a split transaction rewrites its total | Fix      | P1       | -                | Open   |
-| FIX-3   | Multi-step writes are not atomic               | Fix      | P1       | -                | Open   |
+| FIX-3   | Multi-step writes are not atomic               | Fix      | P1       | -                | Partly done   |
 | FIX-4   | Stealth mode hides only some amounts           | Fix      | P2       | -                | Open   |
 | FIX-5   | One-off end date can be before its start date  | Fix      | P1       | -                | Open   |
 | FIX-6   | Access control relies on client-side logic     | Fix      | P2       | -                | Open   |
@@ -175,6 +175,7 @@ The tab ids in code are unchanged: `monthly | sumup | create | charts`.
 
 - Accept: a single `writeBatch` (or transaction) that creates the transaction, updates the month counter or trip total, and deletes the pending document. Store `sourcePendingId` on the created transaction and check for an existing one first, so a retry is idempotent.
 - Settlement: a single batch that updates every affected `splitPaidPersonIds` and writes the history records.
+  - Done _(Nov 2026)_: `SplitzSettlementService.settle` writes both in one batch. A settle-up with no note used to fail here, because the record carried `note: undefined`, which Firestore refuses; a blank note is now left out.
 - Decline: a soft state (`status: 'declined'`, `declinedAt`) purged after a retention period, or keep the delete but show an Undo snackbar for a few seconds before committing it.
 - Let `createTransaction` accept an optional batch so flows can compose their writes.
 
@@ -182,7 +183,7 @@ The tab ids in code are unchanged: `monthly | sumup | create | charts`.
 
 - [ ] A simulated failure at any step leaves all data unchanged (tests with a failing `commit`).
 - [ ] Accepting the same pending item twice, including after a simulated partial failure, creates exactly one transaction.
-- [ ] A settlement either fully applies (flags and history) or not at all.
+- [x] A settlement either fully applies (flags and history) or not at all.
 - [ ] A decline can be undone within the undo window.
 
 ### FIX-4 - Stealth mode hides only some amounts
