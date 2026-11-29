@@ -145,7 +145,7 @@ describe('CategoryBreakdownComponent', () => {
     }
   });
 
-  it('shows all-time rows now and before last month, adding over/under % under the % sorts', async () => {
+  it('shows all-time averages with last month’s change, adding over/under % under the % sorts', async () => {
     const allTime = { ...categories[0], isAllTime: true, amount: 1000 };
     fixture.componentRef.setInput('categories', [
       {
@@ -169,16 +169,16 @@ describe('CategoryBreakdownComponent', () => {
 
     try {
       await fixture.whenStable();
-      expect(text()).toContain('Currently €80 / €65 · Previously €78 / €65');
-      expect(text()).toContain('Currently €99 / €110 · Previously €101 / €110');
-      expect(text()).toContain('Currently €40 / €62.50');
-      expect(text()).not.toContain('Previously €40');
-      expect(text()).not.toContain('%)');
+      expect(text()).toContain('€80 (+€2) / €65');
+      expect(text()).toContain('€99 (−€2) / €110');
+      expect(text()).toContain('€40 / €62.50');
+      expect(text()).not.toContain('Previously');
+      expect(text()).not.toContain('%');
 
       component.setSort('over-desc');
       await fixture.whenStable();
-      expect(text()).toContain('Currently €80 / €65 (23% over) · Previously €78 / €65');
-      expect(text()).toContain('Currently €99 / €110 (10% under) · Previously €101 / €110');
+      expect(text()).toContain('€80 (+€2) / €65 · 23% over');
+      expect(text()).toContain('€99 (−€2) / €110 · 10% under');
     } finally {
       localStorage.removeItem('categorySort');
     }
