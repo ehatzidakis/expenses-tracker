@@ -175,6 +175,16 @@ describe('CategoryBreakdownComponent', () => {
       expect(text()).not.toContain('Previously');
       expect(text()).not.toContain('%');
 
+      // Average: red over budget, green within. Change: red up, green down. Budget: plain ink.
+      const spans = [...(fixture.nativeElement as HTMLElement).querySelectorAll('span')];
+      const colour = (content: string) =>
+        spans.find((span) => span.textContent === content)?.className ?? '';
+      expect(colour('€80')).toContain('text-cherry');
+      expect(colour('€99')).toContain('text-avocado');
+      expect(colour(' (+€2)')).toContain('text-cherry');
+      expect(colour(' (−€2)')).toContain('text-avocado');
+      expect(colour('€65')).toMatch(/\btext-ink\b/);
+
       component.setSort('over-desc');
       await fixture.whenStable();
       expect(text()).toContain('€80 (+€2) / €65 · 23% over');

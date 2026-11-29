@@ -6,6 +6,21 @@ import type { BudgetStatus } from '../../utils/period-pace';
 
 export type RowTone = BudgetStatus | 'share';
 
+/** One run of a status line coloured on its own: over/ok for verdicts, up/down for a change. */
+export interface StatusPart {
+  text: string;
+  tone: 'over' | 'ok' | 'up' | 'down' | 'ink' | 'muted';
+}
+
+const PART_CLASS: Record<StatusPart['tone'], string> = {
+  over: 'font-semibold text-cherry',
+  ok: 'text-avocado',
+  up: 'text-cherry',
+  down: 'text-avocado',
+  ink: 'text-ink',
+  muted: 'text-ink-3',
+};
+
 /**
  * One line of a breakdown (a month's category, or a trip's category). Shared by every period
  * so months, trips and all-time read the same way. Sits on the ground; the parent draws hairlines.
@@ -64,7 +79,15 @@ export type RowTone = BudgetStatus | 'share';
         [class.ml-7]="!!emoji()"
         [class.opacity-35]="dimmed()"
       >
-        <span [class]="statusClass()" appSensitive="xs">{{ statusText() }}</span>
+        <span [class]="statusParts() ? '' : statusClass()" appSensitive="xs">
+          @if (statusParts(); as parts) {
+            @for (part of parts; track $index) {
+              <span [class]="partClass(part.tone)">{{ part.text }}</span>
+            }
+          } @else {
+            {{ statusText() }}
+          }
+        </span>
         <span class="flex shrink-0 items-center gap-1 text-ink-3">
           {{ meta() }}
           <svg
@@ -100,11 +123,17 @@ export class BreakdownRowComponent {
   readonly ratio = input(0);
   readonly tone = input<RowTone>('ok');
   readonly statusText = input('');
+  /** Replaces statusText with runs coloured one by one, when one colour can't carry the line. */
+  readonly statusParts = input<readonly StatusPart[] | null>(null);
   readonly meta = input('');
   readonly expanded = input(false);
   readonly dimmed = input(false);
 
   readonly toggle = output<void>();
+
+  partClass(tone: StatusPart['tone']): string {
+    return PART_CLASS[tone];
+  }
 
   readonly statusClass = computed(() => {
     switch (this.tone()) {
