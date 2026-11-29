@@ -25,7 +25,7 @@ export interface MonthTotal {
 export interface CategoryAverage {
   name: string;
   average: number;
-  /** Average of the budgets the averaged months had; null when none had one. */
+  /** Today's budget, so the average reads against what is set now; null when there is none. */
   budget: number | null;
 }
 
@@ -128,13 +128,10 @@ export function averageMonth(months: MonthTotal[]): { spent: number; saved: numb
   return { spent, saved, count: done.length };
 }
 
-function averageBudget(records: Expense[], name: string, budgetFor: BudgetFor): number | null {
-  const budgets = records.map((e) => budgetFor(name, e.MonthName));
-  if (budgets.every((b) => b === null)) return null;
-  return budgets.reduce<number>((sum, b) => sum + (b ?? 0), 0) / budgets.length;
-}
-
-/** Monthly average per category over the given finished months, biggest first. */
+/**
+ * Monthly average per category over the given finished months, biggest first. Each is set
+ * against today's budget: a past budget says nothing about whether today's one fits.
+ */
 export function categoryAverages(
   expenses: Expense[],
   months: MonthTotal[],
@@ -147,7 +144,7 @@ export function categoryAverages(
     name,
     average:
       records.reduce((sum, e) => sum + (Number(e[name as keyof Expense]) || 0), 0) / records.length,
-    budget: averageBudget(records, name, budgetFor),
+    budget: budgetFor(name),
   })).sort((a, b) => b.average - a.average);
 }
 

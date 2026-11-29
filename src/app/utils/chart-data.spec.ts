@@ -146,10 +146,10 @@ describe('budgets that changed over time', () => {
     expect(months.map((m) => m.budget)).toEqual([100, 62.5]);
   });
 
-  it('compares a category average with the average of those months’ budgets', () => {
+  it('compares a category average with today’s budget, not the budgets those months had', () => {
     const months = monthTotals(records, budgetFor, now);
     const gym = categoryAverages(records, months, budgetFor).find((row) => row.name === 'Gym');
-    expect(gym?.budget).toBe(81.25);
+    expect(gym?.budget).toBe(62.5);
     expect(categoryAverages(records, months, budgetFor).find((r) => r.name === 'Cats')?.budget).toBeNull();
   });
 });
