@@ -96,6 +96,17 @@ describe('AdjustmentSelectorComponent', () => {
     expect(query('trip-picker-toggle')).not.toBeNull();
   });
 
+  it('draws the step arrows as 44px raised tiles with a bold cream chevron', async () => {
+    await setup(ADJUSTMENTS, 't1');
+
+    for (const arrow of [query('trip-newer')!, query('trip-older')!]) {
+      expect(arrow.classList).toContain('size-11');
+      expect(arrow.classList).toContain('bg-raised');
+      expect(arrow.classList).toContain('text-ink');
+      expect(arrow.querySelector('svg')?.getAttribute('stroke-width')).toBe('2');
+    }
+  });
+
   it('hides the calendar when there are three trips or fewer', async () => {
     await setup(ADJUSTMENTS.slice(0, 4), 't1');
 
