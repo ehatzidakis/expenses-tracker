@@ -118,6 +118,16 @@ describe('ExpenseStateService', () => {
     expect(supermarketPrevious(service)).toBeNull();
   });
 
+  it('gives all-time totals whatever month is selected', () => {
+    const service = setup([month('1', monthName(2), 100), month('2', monthName(1), 200)]);
+
+    service.selectMonth('1');
+
+    expect(service.allTimeMonthlySpend()).toBe(300);
+    expect(service.allTimeWage()).toBe(3200);
+    expect(service.selectedExpenseId()).toBe('1');
+  });
+
   it('judges a month by its own budget and All time by today’s', () => {
     // March 2025 had a 100 budget for Gym; today's is 65.
     const budgetFor = (_: string, month?: string) => (month === 'March 2025' ? 100 : 65);

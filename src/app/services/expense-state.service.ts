@@ -425,6 +425,17 @@ export class ExpenseStateService {
     return Number(this.selectedExpense()?.TotalWage) || 0;
   });
 
+  /** The 'ALL' record: every month added up. Read directly, so All time never moves Budget's month. */
+  readonly allTimeExpense = computed(
+    () => this.processedExpenses().find((expense) => expense.id === 'ALL') ?? null,
+  );
+
+  readonly allTimeMonthlySpend = computed(() =>
+    this.allTimeCategoryBreakdown().reduce((sum, item) => sum + item.amount, 0),
+  );
+
+  readonly allTimeWage = computed(() => Number(this.allTimeExpense()?.TotalWage) || 0);
+
   readonly dateRangeInfo = computed(() => {
     const rawList = this.expensesQuery.data() ?? [];
     if (!rawList.length) return null;

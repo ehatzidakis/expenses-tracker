@@ -6,7 +6,7 @@ import { YearlyBreakdownEntry } from '../overview-card.component/overview-card.m
 import { CategoryBreakdownComponent } from '../category-breakdown.component/category-breakdown.component';
 
 /**
- * Budget › All time: saved overall, spent in total and the breakdown by category or month,
+ * Overview › All time: saved overall, spent in total and the breakdown by category or month,
  * across every month and one-off on record.
  */
 @Component({
@@ -32,11 +32,11 @@ import { CategoryBreakdownComponent } from '../category-breakdown.component/cate
           Try again
         </button>
       </div>
-    } @else if (state.selectedExpense()) {
+    } @else if (state.allTimeExpense()) {
       <app-overview-card
         [totalSpend]="totalOutgoing()"
         [totalSaved]="totalSaved()"
-        [monthlyExpenses]="state.totalMonthlySpend()"
+        [monthlyExpenses]="state.allTimeMonthlySpend()"
         [oneOffExpenses]="oneOffExpenses()"
         [monthlySaved]="monthlySaved()"
         [oneOffBonuses]="oneOffBonuses()"
@@ -73,7 +73,7 @@ export class AllTimeViewComponent {
   );
 
   readonly monthlySaved = computed(
-    () => this.state.selectedTotalWage() - this.state.totalMonthlySpend(),
+    () => this.state.allTimeWage() - this.state.allTimeMonthlySpend(),
   );
 
   readonly yearlyBreakdown = computed<YearlyBreakdownEntry[]>(() => {
@@ -124,7 +124,7 @@ export class AllTimeViewComponent {
   });
 
   // Total incoming (wage + one-off bonuses) minus total outgoing (monthly + one-off expenses)
-  readonly totalOutgoing = computed(() => this.state.totalMonthlySpend() + this.oneOffExpenses());
-  readonly totalIncoming = computed(() => this.state.selectedTotalWage() + this.oneOffBonuses());
+  readonly totalOutgoing = computed(() => this.state.allTimeMonthlySpend() + this.oneOffExpenses());
+  readonly totalIncoming = computed(() => this.state.allTimeWage() + this.oneOffBonuses());
   readonly totalSaved = computed(() => this.totalIncoming() - this.totalOutgoing());
 }
