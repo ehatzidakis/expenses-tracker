@@ -19,7 +19,7 @@ export interface CategorySpend {
 export type AppTab = 'monthly' | 'overview' | 'create' | 'splitz' | 'settings';
 
 /** Which period the Budget tab shows. */
-export type BudgetMode = 'month' | 'trips' | 'oneoffs' | 'alltime';
+export type BudgetMode = 'month' | 'trips' | 'oneoffs';
 
 export interface CategorySubcategoryOption {
   id: number;
@@ -258,7 +258,6 @@ export class ExpenseStateService {
   readonly selectedExpenseId = signal<string | null>(null);
   readonly activeTab = signal<AppTab>('monthly');
   readonly budgetMode = signal<BudgetMode>('month');
-  private readonly lastSelectedMonthId = signal<string | null>(null);
 
   readonly processedExpenses = computed<Expense[]>(() => {
     const rawList = this.expensesQuery.data() ?? [];
@@ -453,9 +452,6 @@ export class ExpenseStateService {
 
   selectMonth(id: string): void {
     this.selectedExpenseId.set(id);
-    if (id !== 'ALL') {
-      this.lastSelectedMonthId.set(id);
-    }
   }
 
   setActiveTab(tab: AppTab): void {
@@ -464,16 +460,8 @@ export class ExpenseStateService {
     this.activeTab.set(tab);
   }
 
-  /** Budget's switch. All time selects the 'ALL' entry; leaving it returns to the last month. */
+  /** Budget's switch: Month, Trips or One-offs. The selected month is left as it is. */
   setBudgetMode(mode: BudgetMode): void {
     this.budgetMode.set(mode);
-
-    if (mode === 'alltime') {
-      this.selectedExpenseId.set('ALL');
-    } else if (this.selectedExpenseId() === 'ALL') {
-      this.selectedExpenseId.set(
-        this.lastSelectedMonthId() ?? this.latestMonthExpense()?.id ?? null,
-      );
-    }
   }
 }

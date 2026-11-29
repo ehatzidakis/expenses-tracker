@@ -118,6 +118,16 @@ describe('ExpenseStateService', () => {
     expect(supermarketPrevious(service)).toBeNull();
   });
 
+  it('keeps the selected month when switching Budget modes', () => {
+    const service = setup([month('1', monthName(2), 100), month('2', monthName(1), 200)]);
+
+    service.selectMonth('1');
+    service.setBudgetMode('trips');
+    service.setBudgetMode('month');
+
+    expect(service.selectedExpenseId()).toBe('1');
+  });
+
   it('gives all-time totals whatever month is selected', () => {
     const service = setup([month('1', monthName(2), 100), month('2', monthName(1), 200)]);
 
