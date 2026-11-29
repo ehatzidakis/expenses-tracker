@@ -100,8 +100,7 @@ export class SplitzBalancesComponent {
     this.markingPersonId.set(confirmation.personId);
     this.message.set(null);
     try {
-      await this.splitzService.markDebtsSettled(confirmation.debts, this.splitTxQuery.data() ?? []);
-      await this.settlementService.recordSettlements(confirmation.debts, note);
+      await this.settlementService.settle(confirmation.debts, this.splitTxQuery.data() ?? [], note);
       await Promise.all([
         this.queryClient.invalidateQueries({ queryKey: ['splitTransactions'] }),
         this.queryClient.invalidateQueries({ queryKey: ['splitzSettlementHistory'] }),
