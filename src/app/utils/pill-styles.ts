@@ -22,9 +22,16 @@ export const QUICK_PILL_GROW = 'flex-none max-w-[60%] px-3 ' + QUICK_PILL_SHAPE;
 export const PAGER_ROW = 'relative flex items-center gap-1.5';
 export const PAGER_PILLS = 'flex min-w-0 flex-1 gap-1.5';
 
-/** The step arrows: bare chevrons with no box, 36px wide and 44px tall, a raised well on hover. */
+/**
+ * The step arrows: the calendar's 44px raised tile with a bold cream chevron, so they read as
+ * tools beside the pills (the choices). Disabled, the whole tile fades and stays put on hover.
+ */
 export const PAGER_ARROW =
-  'flex min-h-11 w-9 shrink-0 items-center justify-center rounded-xl text-ink-2 transition-colors duration-150 cursor-pointer hover:bg-raised-hi hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink-2';
+  'flex size-11 shrink-0 items-center justify-center rounded-xl bg-raised text-ink transition-colors duration-150 cursor-pointer hover:bg-raised-hi disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-raised';
+
+/** The step arrows' chevrons: 20px strokes, drawn with stroke-width 2 and round caps. */
+export const PAGER_CHEVRON_LEFT_PATH = 'M12.25 4.5 6.75 10l5.5 5.5';
+export const PAGER_CHEVRON_RIGHT_PATH = 'M7.75 4.5l5.5 5.5-5.5 5.5';
 
 /** Hairline between the arrows and pills and the calendar. */
 export const PAGER_DIVIDER = 'h-6 w-px shrink-0 bg-ink/10';

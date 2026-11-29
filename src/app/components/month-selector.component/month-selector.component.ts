@@ -12,10 +12,10 @@ import { Expense } from '../../models/expenses.model';
 import {
   ACTIVE_PILL,
   CALENDAR_ICON_PATH,
-  CHEVRON_LEFT_PATH,
-  CHEVRON_RIGHT_PATH,
   IDLE_PILL,
   PAGER_ARROW,
+  PAGER_CHEVRON_LEFT_PATH,
+  PAGER_CHEVRON_RIGHT_PATH,
   PAGER_CALENDAR,
   PAGER_CALENDAR_OPEN,
   PAGER_DIVIDER,
@@ -77,8 +77,17 @@ interface GridCell {
         [disabled]="selectedIndex() <= 0"
         (click)="step(-1)"
       >
-        <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" clip-rule="evenodd" [attr.d]="chevronLeft" />
+        <svg
+          class="size-5"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path [attr.d]="pagerChevronLeft" />
         </svg>
       </button>
 
@@ -109,8 +118,17 @@ interface GridCell {
         [disabled]="selectedIndex() >= parsedMonths().length - 1"
         (click)="step(1)"
       >
-        <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" clip-rule="evenodd" [attr.d]="chevronRight" />
+        <svg
+          class="size-5"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path [attr.d]="pagerChevronRight" />
         </svg>
       </button>
 
@@ -222,8 +240,8 @@ export class MonthSelectorComponent {
   protected readonly pagerDivider = PAGER_DIVIDER;
   protected readonly pagerCalendar = PAGER_CALENDAR;
   protected readonly pagerCalendarOpen = PAGER_CALENDAR_OPEN;
-  protected readonly chevronLeft = CHEVRON_LEFT_PATH;
-  protected readonly chevronRight = CHEVRON_RIGHT_PATH;
+  protected readonly pagerChevronLeft = PAGER_CHEVRON_LEFT_PATH;
+  protected readonly pagerChevronRight = PAGER_CHEVRON_RIGHT_PATH;
   protected readonly calendarIcon = CALENDAR_ICON_PATH;
   protected readonly pickerPanel = PICKER_PANEL;
 
