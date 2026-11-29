@@ -12,13 +12,14 @@ Line numbers in links refer to the reviewed build and may drift; search by symbo
 **Names since the November 2026 redesign.** The items below keep the names from the review:
 - Monthly → Budget (Month)
 - OneOffs → Budget (Trips / One-offs)
-- SumUp → All time
+- SumUp → Overview › All time
+- Charts → Overview › Trends (with Typical costs beside it)
 - Create → Add
 - The Charts budget editor → Settings › Budgets and wage
 - Pending review → Splitzes › Incoming
 - The Splitzes and Settings modals → bottom sheets
 
-The tab ids in code are unchanged: `monthly | sumup | create | charts`.
+The tab ids in code are now `monthly | overview | create | splitz | settings`; the review's `sumup` and `charts` no longer exist.
 
 ## How to use this file
 

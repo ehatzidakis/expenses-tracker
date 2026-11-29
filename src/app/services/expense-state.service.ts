@@ -339,7 +339,7 @@ export class ExpenseStateService {
   });
 
   readonly allTimeCategoryBreakdown = computed<CategorySpend[]>(() => {
-    const allTimeExpense = this.processedExpenses().find((expense) => expense.id === 'ALL');
+    const allTimeExpense = this.allTimeExpense();
     if (!allTimeExpense) return [];
 
     return this.buildCategoryBreakdown(allTimeExpense, this.expensesQuery.data() ?? []);
