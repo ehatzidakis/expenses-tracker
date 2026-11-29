@@ -46,7 +46,7 @@ export interface TypicalRow {
             class="ml-7 mt-0.5 overflow-hidden whitespace-nowrap text-[length:calc(13px*var(--fit,1))] tabular-nums text-ink"
             appSensitive="xs"
           >
-            {{ euros(row.average) }}
+            {{ averageText(row.average) }}
             @if (row.budget !== null) {
               <span class="text-ink-3">/ {{ euros(row.budget) }}</span>
             }
@@ -84,6 +84,11 @@ export class TypicalMonthGridComponent {
   readonly rows = input.required<TypicalRow[]>();
   /** Categories with nothing spent in range, as one comma-separated line. */
   readonly unused = input('');
+
+  /** Rows are only categories with spending, so a whole-euro 0 means under half a euro. */
+  averageText(average: number): string {
+    return average === 0 ? '<€1' : this.euros(average);
+  }
 
   /** Whole euros; a budget keeps its cents only when it has some. */
   euros(value: number): string {

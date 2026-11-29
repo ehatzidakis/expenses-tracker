@@ -56,6 +56,14 @@ describe('TypicalMonthGridComponent', () => {
     expect(squash(figures[1].textContent)).toBe('€40 / €62.50');
   });
 
+  it('shows a category spent on but averaging under half a euro as "<€1", not "€0"', async () => {
+    // e.g. €2 once in twelve months averages €0.17, which rounds to 0.
+    const fixture = await render([row('Cats', 0, 50)]);
+    const figures = element(fixture).querySelector('[data-fit-cell]');
+
+    expect(squash(figures?.textContent)).toBe('<€1 / €50');
+  });
+
   it('says how far over in words', async () => {
     const fixture = await render([row('Gaming', 77, 75)]);
     const over = element(fixture).querySelector('[data-over]');
