@@ -112,6 +112,19 @@ describe('ExpenseStateService', () => {
     expect(supermarketPrevious(service)).toBe(150);
   });
 
+  it('leaves a month after the current one out of the averages, as Trends does', () => {
+    // Next month already has a record because of a future-dated expense.
+    const service = setup([
+      month('1', monthName(2), 100),
+      month('2', monthName(1), 200),
+      month('3', monthName(0), 50),
+      month('4', monthName(-1), 30),
+    ]);
+
+    expect(supermarketAverage(service)).toBe(150);
+    expect(supermarketPrevious(service)).toBe(100);
+  });
+
   it('has no earlier average with only one finished month', () => {
     const service = setup([month('1', monthName(1), 200), month('2', monthName(0), 100)]);
 

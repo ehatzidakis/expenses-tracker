@@ -349,26 +349,23 @@ export class ExpenseStateService {
     const totalMonthsCount = rawList.length;
     const isAllTime = expense.id === 'ALL';
 
-    // The monthly average leaves out the calendar month in progress, since it is incomplete.
-    // If that month has no record yet, every month counts.
+    // Averages count finished months only: the month in progress and any later month (a
+    // future-dated expense can make its record early) would drag them down. Trends does the same.
     const now = new Date();
-    const currentMonthName = `${now.toLocaleString('en-US', { month: 'long' })} ${now.getFullYear()}`;
-    const currentMonthExpense = rawList.find((e) => e.MonthName === currentMonthName) ?? null;
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const finishedMonths = isAllTime
+      ? rawList.filter((e) => this.getTimestamp(e.MonthName) < startOfMonth)
+      : [];
 
     // The newest finished month. "Previously" is the average from before it counted, so the start
     // of a month shows what the month just gone did to each category.
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const lastFinished = isAllTime
-      ? rawList
-          .filter((e) => this.getTimestamp(e.MonthName) < startOfMonth)
-          .reduce<Expense | null>(
-            (latest, e) =>
-              !latest || this.getTimestamp(e.MonthName) > this.getTimestamp(latest.MonthName)
-                ? e
-                : latest,
-            null,
-          )
-      : null;
+    const lastFinished = finishedMonths.reduce<Expense | null>(
+      (latest, e) =>
+        !latest || this.getTimestamp(e.MonthName) > this.getTimestamp(latest.MonthName)
+          ? e
+          : latest,
+      null,
+    );
 
     const excludedKeys = ['id', 'MonthName', 'TotalWage'];
     const entries = Object.entries(expense).filter(([key]) => !excludedKeys.includes(key));
@@ -376,21 +373,15 @@ export class ExpenseStateService {
 
     return entries.map(([name, val]) => {
       const amount = Number(val) || 0;
-      const currentMonthValue = Number(currentMonthExpense?.[name as keyof Expense] ?? 0);
-      const amountExcludingCurrent = isAllTime ? Math.max(0, amount - currentMonthValue) : amount;
-      const monthsExcludingCurrent = Math.max(0, totalMonthsCount - (currentMonthExpense ? 1 : 0));
+      const valueIn = (month: Expense | null) => Number(month?.[name as keyof Expense] ?? 0);
+      const finishedAmount = finishedMonths.reduce((sum, month) => sum + valueIn(month), 0);
+      const finishedCount = finishedMonths.length;
       // Whole euros, so a month that moves an average by a euro or two still shows.
       const monthlyAverage =
-        isAllTime && monthsExcludingCurrent > 0
-          ? Math.round(amountExcludingCurrent / monthsExcludingCurrent)
-          : null;
-      const lastFinishedValue = Number(lastFinished?.[name as keyof Expense] ?? 0);
+        isAllTime && finishedCount > 0 ? Math.round(finishedAmount / finishedCount) : null;
       const previousMonthlyAverage =
-        lastFinished && monthsExcludingCurrent > 1
-          ? Math.round(
-              Math.max(0, amountExcludingCurrent - lastFinishedValue) /
-                (monthsExcludingCurrent - 1),
-            )
+        lastFinished && finishedCount > 1
+          ? Math.round(Math.max(0, finishedAmount - valueIn(lastFinished)) / (finishedCount - 1))
           : null;
       // A month is judged by the budget it had; All Time by today's, to show what needs changing.
       const budget = isAllTime
