@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { ExpenseStateService } from './services/expense-state.service';
 import { TabBarComponent } from './components/tab-bar.component/tab-bar.component';
 import { CreateTransactionComponent } from './components/create-transaction.component/create-transaction.component';
-import { ChartsPageComponent } from './components/charts-page/charts-page';
+import { OverviewPageComponent } from './components/overview-page/overview-page';
 import { AuthService } from './services/auth.service';
 import { PendingBadgeService } from './services/pending-badge.service';
 import { KioskShellComponent } from './components/kiosk-shell/kiosk-shell.component';
@@ -20,7 +20,7 @@ import { SettingsPageComponent } from './components/settings-modal.component/set
     FormsModule,
     TabBarComponent,
     CreateTransactionComponent,
-    ChartsPageComponent,
+    OverviewPageComponent,
     BudgetPageComponent,
     KioskShellComponent,
     SplitzesPageComponent,

@@ -66,6 +66,7 @@ describe('TabBarComponent', () => {
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav button')).map((b) =>
       b.textContent?.replace(/s+/g, ' ').trim(),
     );
+    expect(labels[1]).toBe('Overview');
     expect(labels[2]).toBe('Add');
     expect(labels.length).toBe(5);
   });

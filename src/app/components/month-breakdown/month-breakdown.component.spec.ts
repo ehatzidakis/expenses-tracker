@@ -14,7 +14,7 @@ describe('MonthBreakdownComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('orders completed months and matches adjustments by end date', () => {
+  it('lists every month, newest first, and matches adjustments by end date', () => {
     const today = new Date();
     const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
@@ -39,11 +39,32 @@ describe('MonthBreakdownComponent', () => {
     ]);
 
     expect(component.monthSummaries().map((month) => month.name)).toEqual([
+      monthName(currentMonth),
       monthName(previousMonth),
       monthName(olderMonth),
     ]);
-    expect(component.monthSummaries()[0].saved).toBe(1400);
-    expect(component.monthSummaries()[0].adjustments[0].endDate.getDate()).toBe(28);
+    expect(component.monthSummaries()[1].saved).toBe(1400);
+    expect(component.monthSummaries()[1].adjustments[0].endDate.getDate()).toBe(28);
+  });
+
+  it('marks the month in progress "so far" and a later one "upcoming"', async () => {
+    const today = new Date();
+    const monthName = (offset: number) => {
+      const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+      return `${date.toLocaleString('en-US', { month: 'long' })} ${date.getFullYear()}`;
+    };
+    fixture.componentRef.setInput('months', [
+      { id: 'next', MonthName: monthName(1), TotalWage: 1600, Utilities: 30 },
+      { id: 'now', MonthName: monthName(0), TotalWage: 1600, Utilities: 100 },
+      { id: 'last', MonthName: monthName(-1), TotalWage: 1600, Utilities: 300 },
+    ]);
+    await fixture.whenStable();
+    const headings = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('h3'),
+      (heading) => heading.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+
+    expect(headings).toEqual([`${monthName(1)} upcoming`, `${monthName(0)} so far`, monthName(-1)]);
   });
 
   it('nets saved, income one-offs and trips into the month total', () => {

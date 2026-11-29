@@ -51,7 +51,7 @@ interface TabDef {
                     @case ('monthly') {
                       <path d="M3.5 7.5h17M3.5 12h17M3.5 16.5h10" />
                     }
-                    @case ('charts') {
+                    @case ('overview') {
                       <path d="M5 20V11M12 20V5M19 20v-6" />
                     }
                     @case ('create') {
@@ -102,7 +102,7 @@ export class TabBarComponent {
 
   readonly tabs: TabDef[] = [
     { id: 'monthly', label: 'Budget' },
-    { id: 'charts', label: 'Charts' },
+    { id: 'overview', label: 'Overview' },
     { id: 'create', label: 'Add' },
     { id: 'splitz', label: 'Splitz' },
     { id: 'settings', label: 'Settings' },

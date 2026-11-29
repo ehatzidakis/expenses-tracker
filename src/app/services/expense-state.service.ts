@@ -16,10 +16,10 @@ export interface CategorySpend {
   isOverBudget: boolean;
 }
 
-export type AppTab = 'monthly' | 'charts' | 'create' | 'splitz' | 'settings';
+export type AppTab = 'monthly' | 'overview' | 'create' | 'splitz' | 'settings';
 
 /** Which period the Budget tab shows. */
-export type BudgetMode = 'month' | 'trips' | 'oneoffs' | 'alltime';
+export type BudgetMode = 'month' | 'trips' | 'oneoffs';
 
 export interface CategorySubcategoryOption {
   id: number;
@@ -258,7 +258,6 @@ export class ExpenseStateService {
   readonly selectedExpenseId = signal<string | null>(null);
   readonly activeTab = signal<AppTab>('monthly');
   readonly budgetMode = signal<BudgetMode>('month');
-  private readonly lastSelectedMonthId = signal<string | null>(null);
 
   readonly processedExpenses = computed<Expense[]>(() => {
     const rawList = this.expensesQuery.data() ?? [];
@@ -350,26 +349,23 @@ export class ExpenseStateService {
     const totalMonthsCount = rawList.length;
     const isAllTime = expense.id === 'ALL';
 
-    // The monthly average leaves out the calendar month in progress, since it is incomplete.
-    // If that month has no record yet, every month counts.
+    // Averages count finished months only: the month in progress and any later month (a
+    // future-dated expense can make its record early) would drag them down. Trends does the same.
     const now = new Date();
-    const currentMonthName = `${now.toLocaleString('en-US', { month: 'long' })} ${now.getFullYear()}`;
-    const currentMonthExpense = rawList.find((e) => e.MonthName === currentMonthName) ?? null;
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const finishedMonths = isAllTime
+      ? rawList.filter((e) => this.getTimestamp(e.MonthName) < startOfMonth)
+      : [];
 
     // The newest finished month. "Previously" is the average from before it counted, so the start
     // of a month shows what the month just gone did to each category.
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const lastFinished = isAllTime
-      ? rawList
-          .filter((e) => this.getTimestamp(e.MonthName) < startOfMonth)
-          .reduce<Expense | null>(
-            (latest, e) =>
-              !latest || this.getTimestamp(e.MonthName) > this.getTimestamp(latest.MonthName)
-                ? e
-                : latest,
-            null,
-          )
-      : null;
+    const lastFinished = finishedMonths.reduce<Expense | null>(
+      (latest, e) =>
+        !latest || this.getTimestamp(e.MonthName) > this.getTimestamp(latest.MonthName)
+          ? e
+          : latest,
+      null,
+    );
 
     const excludedKeys = ['id', 'MonthName', 'TotalWage'];
     const entries = Object.entries(expense).filter(([key]) => !excludedKeys.includes(key));
@@ -377,21 +373,15 @@ export class ExpenseStateService {
 
     return entries.map(([name, val]) => {
       const amount = Number(val) || 0;
-      const currentMonthValue = Number(currentMonthExpense?.[name as keyof Expense] ?? 0);
-      const amountExcludingCurrent = isAllTime ? Math.max(0, amount - currentMonthValue) : amount;
-      const monthsExcludingCurrent = Math.max(0, totalMonthsCount - (currentMonthExpense ? 1 : 0));
+      const valueIn = (month: Expense | null) => Number(month?.[name as keyof Expense] ?? 0);
+      const finishedAmount = finishedMonths.reduce((sum, month) => sum + valueIn(month), 0);
+      const finishedCount = finishedMonths.length;
       // Whole euros, so a month that moves an average by a euro or two still shows.
       const monthlyAverage =
-        isAllTime && monthsExcludingCurrent > 0
-          ? Math.round(amountExcludingCurrent / monthsExcludingCurrent)
-          : null;
-      const lastFinishedValue = Number(lastFinished?.[name as keyof Expense] ?? 0);
+        isAllTime && finishedCount > 0 ? Math.round(finishedAmount / finishedCount) : null;
       const previousMonthlyAverage =
-        lastFinished && monthsExcludingCurrent > 1
-          ? Math.round(
-              Math.max(0, amountExcludingCurrent - lastFinishedValue) /
-                (monthsExcludingCurrent - 1),
-            )
+        lastFinished && finishedCount > 1
+          ? Math.round(Math.max(0, finishedAmount - valueIn(lastFinished)) / (finishedCount - 1))
           : null;
       // A month is judged by the budget it had; All Time by today's, to show what needs changing.
       const budget = isAllTime
@@ -425,6 +415,17 @@ export class ExpenseStateService {
     return Number(this.selectedExpense()?.TotalWage) || 0;
   });
 
+  /** The 'ALL' record: every month added up. Read directly, so All time never moves Budget's month. */
+  readonly allTimeExpense = computed(
+    () => this.processedExpenses().find((expense) => expense.id === 'ALL') ?? null,
+  );
+
+  readonly allTimeMonthlySpend = computed(() =>
+    this.allTimeCategoryBreakdown().reduce((sum, item) => sum + item.amount, 0),
+  );
+
+  readonly allTimeWage = computed(() => Number(this.allTimeExpense()?.TotalWage) || 0);
+
   readonly dateRangeInfo = computed(() => {
     const rawList = this.expensesQuery.data() ?? [];
     if (!rawList.length) return null;
@@ -442,9 +443,6 @@ export class ExpenseStateService {
 
   selectMonth(id: string): void {
     this.selectedExpenseId.set(id);
-    if (id !== 'ALL') {
-      this.lastSelectedMonthId.set(id);
-    }
   }
 
   setActiveTab(tab: AppTab): void {
@@ -453,16 +451,8 @@ export class ExpenseStateService {
     this.activeTab.set(tab);
   }
 
-  /** Budget's switch. All time selects the 'ALL' entry; leaving it returns to the last month. */
+  /** Budget's switch: Month, Trips or One-offs. The selected month is left as it is. */
   setBudgetMode(mode: BudgetMode): void {
     this.budgetMode.set(mode);
-
-    if (mode === 'alltime') {
-      this.selectedExpenseId.set('ALL');
-    } else if (this.selectedExpenseId() === 'ALL') {
-      this.selectedExpenseId.set(
-        this.lastSelectedMonthId() ?? this.latestMonthExpense()?.id ?? null,
-      );
-    }
   }
 }

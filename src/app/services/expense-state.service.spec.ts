@@ -112,10 +112,43 @@ describe('ExpenseStateService', () => {
     expect(supermarketPrevious(service)).toBe(150);
   });
 
+  it('leaves a month after the current one out of the averages, as Trends does', () => {
+    // Next month already has a record because of a future-dated expense.
+    const service = setup([
+      month('1', monthName(2), 100),
+      month('2', monthName(1), 200),
+      month('3', monthName(0), 50),
+      month('4', monthName(-1), 30),
+    ]);
+
+    expect(supermarketAverage(service)).toBe(150);
+    expect(supermarketPrevious(service)).toBe(100);
+  });
+
   it('has no earlier average with only one finished month', () => {
     const service = setup([month('1', monthName(1), 200), month('2', monthName(0), 100)]);
 
     expect(supermarketPrevious(service)).toBeNull();
+  });
+
+  it('keeps the selected month when switching Budget modes', () => {
+    const service = setup([month('1', monthName(2), 100), month('2', monthName(1), 200)]);
+
+    service.selectMonth('1');
+    service.setBudgetMode('trips');
+    service.setBudgetMode('month');
+
+    expect(service.selectedExpenseId()).toBe('1');
+  });
+
+  it('gives all-time totals whatever month is selected', () => {
+    const service = setup([month('1', monthName(2), 100), month('2', monthName(1), 200)]);
+
+    service.selectMonth('1');
+
+    expect(service.allTimeMonthlySpend()).toBe(300);
+    expect(service.allTimeWage()).toBe(3200);
+    expect(service.selectedExpenseId()).toBe('1');
   });
 
   it('judges a month by its own budget and All time by today’s', () => {

@@ -28,7 +28,7 @@ Built around one household's real routine rather than generic finance software: 
 
 - Used mostly as the installed home-screen PWA on iPhone, at home and in private.
 - Mobile-first, single-column layout; larger screens are a secondary concern.
-- Admin navigation is four tabs: Budget (with a Month | Trips | One-offs switch), All time, Add and Charts. Settings and Splitzes open as bottom sheets. Budgets and the wage are edited in Settings › Budgets and wage.
+- Admin navigation is five tabs: Budget (with a Month | Trips | One-offs switch: the running period up close), Overview (All time | Typical costs | Trends: everything across periods), Add, Splitz and Settings. Budgets and the wage are edited in Settings › Budgets and wage.
 - The kiosk user submits from their own phone; items land in Splitzes › Incoming (the pending review queue) for the admin to accept, edit or decline. The admin can also send requests to the kiosk.
 - Push notifications go through a Cloudflare Worker (`push-worker/`) so the phones get notified of kiosk submissions and requests; the Home Screen badge shows the pending count.
 - Deployed on Vercel; data in Firebase (Firestore lite SDK, Auth).
