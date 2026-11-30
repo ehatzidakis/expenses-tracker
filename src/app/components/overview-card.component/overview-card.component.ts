@@ -95,33 +95,63 @@ export type { YearlyBreakdownEntry } from './overview-card.models';
         </button>
 
         @if (expanded()) {
-          <table class="mb-3 w-full text-[13px] tabular-nums">
+          <table class="mb-3 w-full text-[clamp(11px,3.3vw,13px)] tabular-nums">
             <thead>
               <tr class="text-left text-[12px] text-ink-3">
                 <th class="py-1.5 font-normal">Year</th>
+                <th class="py-1.5 text-right font-normal">Income</th>
                 <th class="py-1.5 text-right font-normal">Spent</th>
                 <th class="py-1.5 text-right font-normal">Saved</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-ink/10">
-              @for (year of years(); track year.year) {
+            <!-- On every row, income − spent = saved. Only saved carries colour. -->
+            @for (year of years(); track year.year; let first = $first) {
+              <tbody class="border-ink/10" [class.border-t]="!first">
                 <tr>
-                  <th class="type-wide py-2 text-left font-semibold text-ink" scope="row">
+                  <th
+                    class="type-wide pt-2.5 pb-1 text-left font-semibold text-ink"
+                    scope="rowgroup"
+                    colspan="4"
+                  >
                     {{ year.year }}
                   </th>
-                  <td class="py-2 text-right text-ink" appSensitive="xs">
-                    €{{ year.spent | number: '1.2-2' }}
-                  </td>
-                  <td
-                    class="py-2 text-right"
-                    [class]="year.saved >= 0 ? 'text-avocado-ink' : 'text-cherry'"
-                    appSensitive="xs"
-                  >
-                    {{ sign(year.saved) }}€{{ abs(year.saved) | number: '1.2-2' }}
-                  </td>
                 </tr>
-              }
-            </tbody>
+                @for (row of year.rows; track row.label; let last = $last) {
+                  <tr [class]="last ? 'font-semibold text-ink' : 'text-ink-2'">
+                    <th
+                      class="pt-1 text-left"
+                      [class]="last ? 'pb-2.5 font-semibold' : 'pb-1 font-normal'"
+                      scope="row"
+                    >
+                      {{ row.label }}
+                    </th>
+                    <td
+                      class="pt-1 text-right"
+                      [class]="last ? 'pb-2.5' : 'pb-1'"
+                      appSensitive="xs"
+                    >
+                      €{{ row.income | number: '1.2-2' }}
+                    </td>
+                    <td
+                      class="pt-1 text-right"
+                      [class]="last ? 'pb-2.5' : 'pb-1'"
+                      appSensitive="xs"
+                    >
+                      €{{ row.spent | number: '1.2-2' }}
+                    </td>
+                    <td
+                      class="pt-1 text-right"
+                      [class]="last ? 'pb-2.5' : 'pb-1'"
+                      [class.text-avocado-ink]="row.saved >= 0"
+                      [class.text-cherry]="row.saved < 0"
+                      appSensitive="xs"
+                    >
+                      {{ sign(row.saved) }}€{{ abs(row.saved) | number: '1.2-2' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
           </table>
         }
       }
@@ -151,12 +181,22 @@ export class OverviewCardComponent {
   });
 
   readonly years = computed(() =>
-    this.yearlyBreakdown().map((y) => ({
-      year: y.year,
-      spent: y.monthlyExpenses + y.oneOffExpenses,
-      saved: y.monthlySaved + y.oneOffBonuses - y.oneOffExpenses,
-    })),
+    this.yearlyBreakdown().map((y) => {
+      const wage = y.monthlySaved + y.monthlyExpenses;
+      return {
+        year: y.year,
+        rows: [
+          this.row('Monthly', wage, y.monthlyExpenses),
+          this.row('One-offs', y.oneOffBonuses, y.oneOffExpenses),
+          this.row('Total', wage + y.oneOffBonuses, y.monthlyExpenses + y.oneOffExpenses),
+        ],
+      };
+    }),
   );
+
+  private row(label: string, income: number, spent: number) {
+    return { label, income, spent, saved: income - spent };
+  }
 
   sign(value: number): string {
     return value < 0 ? '−' : '';

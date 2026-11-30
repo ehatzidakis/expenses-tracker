@@ -35,6 +35,17 @@ describe('singles-view util', () => {
     expect(filterSingles(LIST, null, 2020)).toEqual([]);
   });
 
+  it('puts a one-off that crosses New Year in the year it ends', () => {
+    const crossing: Adjustment = {
+      ...adj('course', false, 200, '2025-12-28'),
+      endDate: new Date(2026, 0, 3),
+    };
+
+    expect(singleYears([crossing])).toEqual([2026]);
+    expect(ids(filterSingles([crossing], null, 2026))).toEqual(['course']);
+    expect(filterSingles([crossing], null, 2025)).toEqual([]);
+  });
+
   it('combines type and year', () => {
     expect(ids(filterSingles(LIST, 'subtraction', 2025))).toEqual(['tv25']);
     expect(filterSingles(LIST, 'addition', 2024)).toEqual([]);
