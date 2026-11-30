@@ -11,6 +11,7 @@ import {
 } from '../../services/budget-settings.service';
 import { OverviewCardComponent } from '../overview-card.component/overview-card.component';
 import { CategoryBreakdownComponent } from '../category-breakdown.component/category-breakdown.component';
+import { Adjustment } from '../../models/adjustments.model';
 import { Expense } from '../../models/expenses.model';
 
 @Component({
@@ -61,6 +62,69 @@ const month = (id: string, name: string, supermarket: number): Expense => ({
 });
 
 describe('AllTimeViewComponent', () => {
+  it('counts a one-off that crosses New Year in the year it ends', async () => {
+    const adjustments: Adjustment[] = [
+      {
+        id: 'trip',
+        title: 'Trip',
+        adjType: false,
+        amount: 400,
+        startDate: new Date(2025, 11, 28),
+        endDate: new Date(2026, 0, 3),
+        isTrip: true,
+      },
+      {
+        id: 'bonus',
+        title: 'Bonus',
+        adjType: true,
+        amount: 150,
+        startDate: new Date(2025, 11, 31),
+        endDate: new Date(2026, 0, 1),
+      },
+    ];
+    await TestBed.configureTestingModule({
+      imports: [AllTimeViewComponent],
+      providers: [
+        {
+          provide: ExpenseService,
+          useValue: {
+            getExpensesQuery: () => ({
+              data: signal([month('1', 'December 2025', 100), month('2', 'January 2026', 200)]),
+              isPending: signal(false),
+              isError: signal(false),
+            }),
+          },
+        },
+        {
+          provide: BudgetSettingsService,
+          useValue: { settings: signal(normalizeBudgetSettings()), getCategoryBudget: () => 280 },
+        },
+        {
+          provide: AdjustmentService,
+          useValue: { getAdjustmentsQuery: () => ({ data: signal(adjustments) }) },
+        },
+      ],
+    })
+      .overrideComponent(AllTimeViewComponent, {
+        remove: { imports: [OverviewCardComponent, CategoryBreakdownComponent] },
+        add: { imports: [StubOverviewCard, StubCategoryBreakdown] },
+      })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(AllTimeViewComponent);
+
+    expect(fixture.componentInstance.yearlyBreakdown()).toEqual([
+      { year: 2025, monthlyExpenses: 100, oneOffExpenses: 0, monthlySaved: 1500, oneOffBonuses: 0 },
+      {
+        year: 2026,
+        monthlyExpenses: 200,
+        oneOffExpenses: 400,
+        monthlySaved: 1400,
+        oneOffBonuses: 150,
+      },
+    ]);
+  });
+
   it('shows all-time totals without changing the selected month', async () => {
     await TestBed.configureTestingModule({
       imports: [AllTimeViewComponent],

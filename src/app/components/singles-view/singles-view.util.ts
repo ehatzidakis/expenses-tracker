@@ -9,9 +9,9 @@ export interface SinglesTotals {
   net: number;
 }
 
-/** Distinct start-date years, newest first. */
+/** Distinct end-date years, newest first. */
 export function singleYears(list: Adjustment[]): number[] {
-  return [...new Set(list.map((a) => a.startDate.getFullYear()))].sort((a, b) => b - a);
+  return [...new Set(list.map((a) => a.endDate.getFullYear()))].sort((a, b) => b - a);
 }
 
 /** A null type or year means "don't filter on it". */
@@ -23,7 +23,7 @@ export function filterSingles(
   return list.filter((a) => {
     if (type === 'addition' && !a.adjType) return false;
     if (type === 'subtraction' && a.adjType) return false;
-    if (year !== null && a.startDate.getFullYear() !== year) return false;
+    if (year !== null && a.endDate.getFullYear() !== year) return false;
     return true;
   });
 }

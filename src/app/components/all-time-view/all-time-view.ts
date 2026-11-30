@@ -108,7 +108,7 @@ export class AllTimeViewComponent {
     }
 
     for (const adjustment of this.adjustments()) {
-      const year = adjustment.startDate.getFullYear();
+      const year = adjustment.endDate.getFullYear();
       const existing = entry(year);
 
       if (adjustment.adjType) {
