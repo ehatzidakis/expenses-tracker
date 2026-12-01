@@ -20,3 +20,17 @@ export function followWindow(start: number, index: number, count: number): numbe
   if (index > current) return windowStartAt(index, count);
   return Math.max(0, index - PAGER_SIZE + 1);
 }
+
+/**
+ * Where the row starts after tapping `index` while `lead` is the first pill in view. A pill in
+ * the row keeps it; one past the row ends it; one cut off on the left leads it.
+ */
+export function tapWindow(lead: number, index: number, count: number): number {
+  const start = index < lead ? index : Math.max(lead, index - PAGER_SIZE + 1);
+  return windowStartAt(start, count);
+}
+
+/** The year to show before each item: set on the first item of an older year, null elsewhere. */
+export function yearLabels(years: number[]): (number | null)[] {
+  return years.map((year, i) => (i > 0 && year !== years[i - 1] ? year : null));
+}

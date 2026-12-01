@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import type { Adjustment } from '../../models/adjustments.model';
+import { PagerStripDirective } from '../../utils/pager-strip.directive';
 import { AdjustmentSelectorComponent } from './adjustment-selector';
 
 function trip(id: string, title: string, start: string): Adjustment {
@@ -46,7 +48,15 @@ describe('AdjustmentSelectorComponent', () => {
     el.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
   const all = (testId: string) =>
     Array.from(el.querySelectorAll<HTMLButtonElement>(`[data-testid="${testId}"]`));
-  const tripPills = () => all('trip-pill-title').map((s) => s.textContent?.trim());
+  /** The row at rest: jsdom lays nothing out, so take the three pills the strip slides to. */
+  const tripPills = () => {
+    const start = component.windowStart();
+    return all('trip-pill-title')
+      .slice(start, start + 3)
+      .map((s) => s.textContent?.trim());
+  };
+  const strip = () =>
+    fixture.debugElement.query(By.directive(PagerStripDirective)).injector.get(PagerStripDirective);
   const selectedPill = () =>
     all('trip-pill')
       .find((b) => b.getAttribute('aria-pressed') === 'true')
@@ -190,5 +200,80 @@ describe('AdjustmentSelectorComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
     expect(query('trip-picker')).toBeNull();
+  });
+
+  it('puts every trip in the strip, with each older year before its first trip', async () => {
+    await setup(ADJUSTMENTS, 't1');
+
+    expect(all('trip-pill').map((b) => b.textContent?.trim())).toEqual([
+      'Greece',
+      'Paris',
+      'Rome',
+      'Berlin',
+      'Oslo',
+      'Lisbon',
+    ]);
+    expect(all('trip-pill').every((b) => b.hasAttribute('data-pager-pill'))).toBe(true);
+    const labels = all('pager-year');
+    expect(labels.map((l) => l.textContent?.trim())).toEqual(['2025', '2023', '2022']);
+    expect(labels.every((l) => l.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(labels[0].nextElementSibling?.textContent?.trim()).toBe('Berlin');
+  });
+
+  it('changes nothing when swiped', async () => {
+    await setup(ADJUSTMENTS, 't1');
+    const emitted = followSelection();
+
+    el.querySelector('[role="group"]')!.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+
+    expect(emitted).toEqual([]);
+    expect(selectedPill()).toBe('Greece');
+  });
+
+  it('keeps the swiped row for a tap in it, and ends the row on a pill past it', async () => {
+    await setup(ADJUSTMENTS, 't1');
+    const emitted = followSelection();
+    const lead = vi.spyOn(strip(), 'lead').mockReturnValue(1);
+
+    await click(all('trip-pill')[2]);
+    expect(component.windowStart()).toBe(1);
+
+    lead.mockReturnValue(0);
+    await click(all('trip-pill')[4]);
+    expect(emitted).toEqual(['t3', 't5']);
+    expect(tripPills()).toEqual(['Rome', 'Berlin', 'Oslo']);
+  });
+
+  it('steps from the selected trip wherever the strip was swiped to', async () => {
+    await setup(ADJUSTMENTS, 't1');
+    const emitted = followSelection();
+    vi.spyOn(strip(), 'lead').mockReturnValue(3);
+
+    await click(query('trip-older'));
+
+    expect(emitted).toEqual(['t2']);
+    expect(component.windowStart()).toBe(0);
+  });
+
+  it('slides to a calendar pick even when it is already selected', async () => {
+    await setup(ADJUSTMENTS, 't1');
+    followSelection();
+    const settle = vi.spyOn(strip(), 'settle');
+
+    await click(query('trip-picker-toggle'));
+    await click(all('trip-item')[0]);
+
+    expect(settle).toHaveBeenCalledOnce();
+  });
+
+  it('fills the row with three trips or fewer, and scrolls with more', async () => {
+    await setup(ADJUSTMENTS.slice(0, 4), 't1');
+    expect(all('trip-pill')[1].classList).toContain('flex-1');
+    expect(el.querySelector('[role="group"]')!.classList).not.toContain('overflow-x-auto');
+
+    await setup(ADJUSTMENTS, 't1');
+    expect(all('trip-pill')[1].classList).not.toContain('flex-1');
+    expect(el.querySelector('[role="group"]')!.classList).toContain('overflow-x-auto');
   });
 });
