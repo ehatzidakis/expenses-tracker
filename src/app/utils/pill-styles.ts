@@ -14,13 +14,29 @@ export const QUICK_PILL = 'flex-1 basis-0 min-w-0 px-2 ' + QUICK_PILL_SHAPE;
 /** The selected pager pill keeps its whole name (up to 60% of the pills); idle pills give up the room. */
 export const QUICK_PILL_GROW = 'flex-none max-w-[60%] px-3 ' + QUICK_PILL_SHAPE;
 
+/** An idle pill in the scrolling strip. PagerStripDirective works out its share of the row. */
+export const STRIP_PILL =
+  'flex-[0_0_var(--pager-idle,22%)] min-w-0 px-2 snap-start [touch-action:pan-x_pan-y] ' +
+  QUICK_PILL_SHAPE;
+/** The selected pill in the strip: its whole name, up to 60% of the strip, as in the still row. */
+export const STRIP_PILL_GROW = QUICK_PILL_GROW + ' snap-start [touch-action:pan-x_pan-y]';
+
 /**
- * Pager row: newer arrow, three pills, older arrow, then the calendar past a hairline.
+ * Pager row: newer arrow, pills, older arrow, then the calendar past a hairline.
  * Each group has its own form: bare arrows step, outlined pills choose, a filled tile opens
  * the picker. The row anchors the calendar panel.
  */
 export const PAGER_ROW = 'relative flex items-center gap-1.5';
 export const PAGER_PILLS = 'flex min-w-0 flex-1 gap-1.5';
+
+/**
+ * The pills when there are more than three: one strip that scrolls by hand and settles on a pill.
+ * The 4px of padding, taken back by the margin, keeps focus rings from being cut off.
+ */
+export const PAGER_STRIP =
+  'flex min-w-0 flex-1 items-center gap-1.5 -m-1 p-1 scroll-px-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+/** Where the strip passes into an older year. */
+export const PAGER_YEAR = 'shrink-0 text-[12px] text-ink-3 tabular-nums';
 
 /**
  * The step arrows: the calendar's 44px raised tile with a bold cream chevron, so they read as

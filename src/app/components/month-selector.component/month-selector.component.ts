@@ -7,6 +7,7 @@ import {
   linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Expense } from '../../models/expenses.model';
 import {
@@ -21,11 +22,22 @@ import {
   PAGER_DIVIDER,
   PAGER_PILLS,
   PAGER_ROW,
+  PAGER_STRIP,
+  PAGER_YEAR,
   PICKER_PANEL,
   QUICK_PILL,
   QUICK_PILL_GROW,
+  STRIP_PILL,
+  STRIP_PILL_GROW,
 } from '../../utils/pill-styles';
-import { PAGER_SIZE, followWindow, windowStartAt } from '../../utils/pager-window';
+import { PagerStripDirective } from '../../utils/pager-strip.directive';
+import {
+  PAGER_SIZE,
+  followWindow,
+  tapWindow,
+  windowStartAt,
+  yearLabels,
+} from '../../utils/pager-window';
 
 const MONTHS = [
   'January',
@@ -62,6 +74,7 @@ interface GridCell {
 @Component({
   selector: 'app-month-selector',
   standalone: true,
+  imports: [PagerStripDirective],
   host: {
     class: 'block',
     '(document:click)': 'onDocumentClick($event)',
@@ -91,16 +104,28 @@ interface GridCell {
         </svg>
       </button>
 
-      <div role="group" aria-label="Months" [class]="pagerPills">
-        @for (item of visibleMonths(); track item.id) {
+      <div
+        appPagerStrip
+        [pagerIndex]="selectedIndex()"
+        [pagerStart]="windowStart()"
+        [pagerCount]="parsedMonths().length"
+        role="group"
+        aria-label="Months"
+        [class]="showPicker() ? pagerStrip : pagerPills"
+      >
+        @for (item of parsedMonths(); track item.id) {
+          @if (showPicker() && years()[$index]; as year) {
+            <span data-testid="pager-year" [class]="pagerYear" aria-hidden="true">{{ year }}</span>
+          }
           <button
+            data-pager-pill
             type="button"
             data-testid="month-pill"
-            (click)="onSelect(item.id)"
+            (click)="tap($index)"
             [class]="
               selectedId() === item.id
-                ? quickPillGrow + ' ' + activePill
-                : quickPill + ' ' + idlePill
+                ? (showPicker() ? stripPillGrow : quickPillGrow) + ' ' + activePill
+                : (showPicker() ? stripPill : quickPill) + ' ' + idlePill
             "
             [attr.aria-pressed]="selectedId() === item.id"
             [attr.aria-label]="item.label"
@@ -232,10 +257,14 @@ export class MonthSelectorComponent {
 
   protected readonly quickPill = QUICK_PILL;
   protected readonly quickPillGrow = QUICK_PILL_GROW;
+  protected readonly stripPill = STRIP_PILL;
+  protected readonly stripPillGrow = STRIP_PILL_GROW;
   protected readonly activePill = ACTIVE_PILL;
   protected readonly idlePill = IDLE_PILL;
   protected readonly pagerRow = PAGER_ROW;
   protected readonly pagerPills = PAGER_PILLS;
+  protected readonly pagerStrip = PAGER_STRIP;
+  protected readonly pagerYear = PAGER_YEAR;
   protected readonly pagerArrow = PAGER_ARROW;
   protected readonly pagerDivider = PAGER_DIVIDER;
   protected readonly pagerCalendar = PAGER_CALENDAR;
@@ -244,6 +273,8 @@ export class MonthSelectorComponent {
   protected readonly pagerChevronRight = PAGER_CHEVRON_RIGHT_PATH;
   protected readonly calendarIcon = CALENDAR_ICON_PATH;
   protected readonly pickerPanel = PICKER_PANEL;
+
+  private readonly strip = viewChild.required(PagerStripDirective);
 
   readonly pickerOpen = signal(false);
   readonly viewYear = signal(new Date().getFullYear());
@@ -261,17 +292,20 @@ export class MonthSelectorComponent {
     this.parsedMonths().findIndex((m) => m.id === this.selectedId()),
   );
 
-  /** First of the three visible months. Follows the selection; a calendar pick sets it directly. */
+  /**
+   * First of the three months the strip rests on. Follows the selection; a tap or a calendar pick
+   * sets it directly. Swiping leaves it alone.
+   */
   readonly windowStart = linkedSignal<{ index: number; count: number }, number>({
     source: () => ({ index: this.selectedIndex(), count: this.parsedMonths().length }),
     computation: ({ index, count }, previous) =>
       previous ? followWindow(previous.value, index, count) : windowStartAt(index, count),
   });
 
-  readonly visibleMonths = computed(() =>
-    this.parsedMonths().slice(this.windowStart(), this.windowStart() + PAGER_SIZE),
-  );
+  /** The year to show before each month, where it changes. */
+  protected readonly years = computed(() => yearLabels(this.parsedMonths().map((m) => m.year)));
 
+  /** More than fit the row: the strip scrolls and the calendar shows. */
   readonly showPicker = computed(() => this.parsedMonths().length > PAGER_SIZE);
 
   readonly minYear = computed(() => Math.min(...this.parsedMonths().map((m) => m.year)));
@@ -298,6 +332,12 @@ export class MonthSelectorComponent {
     this.monthSelected.emit(id);
   }
 
+  /** A tap keeps the row it was swiped to, moved on just far enough to show the pill whole. */
+  tap(index: number): void {
+    this.windowStart.set(tapWindow(this.strip().lead(), index, this.parsedMonths().length));
+    this.onSelect(this.parsedMonths()[index].id);
+  }
+
   /** Steps the selection one month newer (-1) or older (+1). */
   step(direction: -1 | 1): void {
     const next = this.parsedMonths()[this.selectedIndex() + direction];
@@ -309,6 +349,8 @@ export class MonthSelectorComponent {
     const index = this.parsedMonths().findIndex((m) => m.id === id);
     this.windowStart.set(windowStartAt(index, this.parsedMonths().length));
     this.onSelect(id);
+    // Picking the month already selected changes nothing, but the strip may have been swiped away.
+    this.strip().settle();
   }
 
   togglePicker(): void {

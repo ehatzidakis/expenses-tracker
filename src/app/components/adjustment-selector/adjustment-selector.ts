@@ -7,6 +7,7 @@ import {
   linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import type { Adjustment } from '../../models/adjustments.model';
@@ -24,20 +25,32 @@ import {
   PAGER_DIVIDER,
   PAGER_PILLS,
   PAGER_ROW,
+  PAGER_STRIP,
+  PAGER_YEAR,
   PICKER_PANEL,
   QUICK_PILL,
   QUICK_PILL_GROW,
+  STRIP_PILL,
+  STRIP_PILL_GROW,
 } from '../../utils/pill-styles';
-import { PAGER_SIZE, followWindow, windowStartAt } from '../../utils/pager-window';
+import { PagerStripDirective } from '../../utils/pager-strip.directive';
+import {
+  PAGER_SIZE,
+  followWindow,
+  tapWindow,
+  windowStartAt,
+  yearLabels,
+} from '../../utils/pager-window';
 
 /**
- * Trip pager: newer arrow, three trips (the selected one keeps its whole name), an older arrow,
+ * Trip pager: newer arrow, a strip of trips that shows three at rest (the selected one keeps its
+ * whole name) and scrolls by hand, an older arrow,
  * then past a hairline a calendar of every trip by year.
  */
 @Component({
   selector: 'app-adjustment-selector',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, PagerStripDirective],
   host: {
     class: 'block',
     '(document:click)': 'onDocumentClick($event)',
@@ -67,16 +80,28 @@ import { PAGER_SIZE, followWindow, windowStartAt } from '../../utils/pager-windo
         </svg>
       </button>
 
-      <div role="group" aria-label="Trips" [class]="pagerPills">
-        @for (trip of visibleTrips(); track trip.id) {
+      <div
+        appPagerStrip
+        [pagerIndex]="selectedIndex()"
+        [pagerStart]="windowStart()"
+        [pagerCount]="tripAdjustments().length"
+        role="group"
+        aria-label="Trips"
+        [class]="showPicker() ? pagerStrip : pagerPills"
+      >
+        @for (trip of tripAdjustments(); track trip.id) {
+          @if (showPicker() && years()[$index]; as year) {
+            <span data-testid="pager-year" [class]="pagerYear" aria-hidden="true">{{ year }}</span>
+          }
           <button
+            data-pager-pill
             type="button"
             data-testid="trip-pill"
-            (click)="onSelect(trip.id)"
+            (click)="tap($index)"
             [class]="
               selectedId() === trip.id
-                ? quickPillGrow + ' ' + activePill
-                : quickPill + ' ' + idlePill
+                ? (showPicker() ? stripPillGrow : quickPillGrow) + ' ' + activePill
+                : (showPicker() ? stripPill : quickPill) + ' ' + idlePill
             "
             [attr.aria-pressed]="selectedId() === trip.id"
             [attr.title]="trip.title"
@@ -206,8 +231,12 @@ export class AdjustmentSelectorComponent {
   protected readonly idlePill = IDLE_PILL;
   protected readonly quickPill = QUICK_PILL;
   protected readonly quickPillGrow = QUICK_PILL_GROW;
+  protected readonly stripPill = STRIP_PILL;
+  protected readonly stripPillGrow = STRIP_PILL_GROW;
   protected readonly pagerRow = PAGER_ROW;
   protected readonly pagerPills = PAGER_PILLS;
+  protected readonly pagerStrip = PAGER_STRIP;
+  protected readonly pagerYear = PAGER_YEAR;
   protected readonly pagerArrow = PAGER_ARROW;
   protected readonly pagerDivider = PAGER_DIVIDER;
   protected readonly pagerCalendar = PAGER_CALENDAR;
@@ -219,6 +248,8 @@ export class AdjustmentSelectorComponent {
   protected readonly calendarIcon = CALENDAR_ICON_PATH;
   protected readonly pickerPanel = PICKER_PANEL;
 
+  private readonly strip = viewChild.required(PagerStripDirective);
+
   readonly pickerOpen = signal(false);
   readonly viewYear = signal(new Date().getFullYear());
 
@@ -229,17 +260,22 @@ export class AdjustmentSelectorComponent {
     this.tripAdjustments().findIndex((t) => t.id === this.selectedId()),
   );
 
-  /** First of the three visible trips. Follows the selection; a calendar pick sets it directly. */
+  /**
+   * First of the three trips the strip rests on. Follows the selection; a tap or a calendar pick
+   * sets it directly. Swiping leaves it alone.
+   */
   readonly windowStart = linkedSignal<{ index: number; count: number }, number>({
     source: () => ({ index: this.selectedIndex(), count: this.tripAdjustments().length }),
     computation: ({ index, count }, previous) =>
       previous ? followWindow(previous.value, index, count) : windowStartAt(index, count),
   });
 
-  readonly visibleTrips = computed(() =>
-    this.tripAdjustments().slice(this.windowStart(), this.windowStart() + PAGER_SIZE),
+  /** The year to show before each trip, where it changes. */
+  protected readonly years = computed(() =>
+    yearLabels(this.tripAdjustments().map((t) => t.startDate.getFullYear())),
   );
 
+  /** More than fit the row: the strip scrolls and the calendar shows. */
   readonly showPicker = computed(() => this.tripAdjustments().length > PAGER_SIZE);
 
   /** Years that have at least one trip, newest first. */
@@ -266,6 +302,12 @@ export class AdjustmentSelectorComponent {
     this.selectionChanged.emit(id);
   }
 
+  /** A tap keeps the row it was swiped to, moved on just far enough to show the pill whole. */
+  tap(index: number): void {
+    this.windowStart.set(tapWindow(this.strip().lead(), index, this.tripAdjustments().length));
+    this.onSelect(this.tripAdjustments()[index].id);
+  }
+
   /** Steps the selection one trip newer (-1) or older (+1). */
   step(direction: -1 | 1): void {
     const next = this.tripAdjustments()[this.selectedIndex() + direction];
@@ -277,6 +319,8 @@ export class AdjustmentSelectorComponent {
     const index = this.tripAdjustments().findIndex((t) => t.id === id);
     this.windowStart.set(windowStartAt(index, this.tripAdjustments().length));
     this.onSelect(id);
+    // Picking the trip already selected changes nothing, but the strip may have been swiped away.
+    this.strip().settle();
   }
 
   togglePicker(): void {

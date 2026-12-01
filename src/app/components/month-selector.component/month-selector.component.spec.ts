@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { Expense } from '../../models/expenses.model';
+import { PagerStripDirective } from '../../utils/pager-strip.directive';
 import { MonthSelectorComponent } from './month-selector.component';
 
 function month(id: string, MonthName: string): Expense {
@@ -52,10 +54,17 @@ describe('MonthSelectorComponent', () => {
   const cells = () =>
     Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="month-cell"]'));
   const cell = (short: string) => cells().find((c) => c.textContent?.trim() === short)!;
-  const quickPills = () =>
-    Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="month-pill"]')).map((b) =>
-      b.textContent?.trim(),
-    );
+  const pills = () =>
+    Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="month-pill"]'));
+  /** The row at rest: jsdom lays nothing out, so take the three pills the strip slides to. */
+  const quickPills = () => {
+    const start = component.windowStart();
+    return pills()
+      .slice(start, start + 3)
+      .map((b) => b.textContent?.trim());
+  };
+  const strip = () =>
+    fixture.debugElement.query(By.directive(PagerStripDirective)).injector.get(PagerStripDirective);
 
   async function setup(months: Expense[], selectedId: string | null) {
     fixture.componentRef.setInput('months', months);
@@ -217,5 +226,104 @@ describe('MonthSelectorComponent', () => {
     document.body.click();
     await fixture.whenStable();
     expect(query('month-picker')).toBeNull();
+  });
+
+  it('puts every month in the strip, the selected one with its whole name', async () => {
+    await setup(MONTHS, 'sep26');
+
+    expect(pills().map((b) => b.textContent?.trim())).toEqual([
+      'Oct',
+      'September 2026',
+      'Aug',
+      'Jul',
+      'Jun',
+      'Apr',
+      'Mar',
+      'Feb',
+      'Jan',
+      'Dec',
+      'Nov',
+      'Oct',
+      'Sep',
+    ]);
+    expect(pills().every((b) => b.hasAttribute('data-pager-pill'))).toBe(true);
+    expect(pills()[12].getAttribute('aria-label')).toBe('September 2025');
+  });
+
+  it('labels the year before its first month', async () => {
+    await setup(MONTHS, 'oct26');
+
+    const labels = Array.from(el.querySelectorAll('[data-testid="pager-year"]'));
+    expect(labels.map((l) => l.textContent?.trim())).toEqual(['2025']);
+    expect(labels[0].getAttribute('aria-hidden')).toBe('true');
+    expect(labels[0].nextElementSibling?.textContent?.trim()).toBe('Dec');
+  });
+
+  it('changes nothing when swiped', async () => {
+    await setup(MONTHS, 'oct26');
+    const emitted = followSelection();
+
+    el.querySelector('[role="group"]')!.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+
+    expect(emitted).toEqual([]);
+    expect(query('month-newer')!.disabled).toBe(true);
+  });
+
+  it('keeps the swiped row when a pill in it is tapped', async () => {
+    await setup(MONTHS, 'oct26');
+    const emitted = followSelection();
+    vi.spyOn(strip(), 'lead').mockReturnValue(4);
+
+    pills()[5].click();
+    await fixture.whenStable();
+
+    expect(emitted).toEqual(['apr26']);
+    expect(component.windowStart()).toBe(4);
+  });
+
+  it('ends the row on a tapped pill past the third in view', async () => {
+    await setup(MONTHS, 'oct26');
+    const emitted = followSelection();
+    vi.spyOn(strip(), 'lead').mockReturnValue(4);
+
+    pills()[7].click();
+    await fixture.whenStable();
+
+    expect(emitted).toEqual(['feb26']);
+    expect(quickPills()).toEqual(['Apr', 'Mar', 'February 2026']);
+  });
+
+  it('steps from the selected month wherever the strip was swiped to', async () => {
+    await setup(MONTHS, 'oct26');
+    const emitted = followSelection();
+    vi.spyOn(strip(), 'lead').mockReturnValue(8);
+
+    await click('month-older');
+
+    expect(emitted).toEqual(['sep26']);
+    expect(component.windowStart()).toBe(0);
+  });
+
+  it('slides to a calendar pick even when it is already selected', async () => {
+    await setup(MONTHS, 'oct26');
+    followSelection();
+    const settle = vi.spyOn(strip(), 'settle');
+
+    await openPicker();
+    cell('Oct').click();
+    await fixture.whenStable();
+
+    expect(settle).toHaveBeenCalledOnce();
+  });
+
+  it('fills the row with three months or fewer, and scrolls with more', async () => {
+    await setup(MONTHS.slice(0, 4), 'oct26');
+    expect(pills()[1].classList).toContain('flex-1');
+    expect(el.querySelector('[role="group"]')!.classList).not.toContain('overflow-x-auto');
+
+    await setup(MONTHS, 'oct26');
+    expect(pills()[1].classList).not.toContain('flex-1');
+    expect(el.querySelector('[role="group"]')!.classList).toContain('overflow-x-auto');
   });
 });

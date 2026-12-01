@@ -1,4 +1,4 @@
-import { followWindow, windowStartAt } from './pager-window';
+import { followWindow, tapWindow, windowStartAt, yearLabels } from './pager-window';
 
 describe('windowStartAt', () => {
   it('puts the index first when two older items follow it', () => {
@@ -38,5 +38,36 @@ describe('followWindow', () => {
 
   it('pulls a stale start back inside a shorter list', () => {
     expect(followWindow(7, 1, 4)).toBe(1);
+  });
+});
+
+describe('tapWindow', () => {
+  it('keeps the row for a pill already in it', () => {
+    expect(tapWindow(4, 4, 12)).toBe(4);
+    expect(tapWindow(4, 6, 12)).toBe(4);
+  });
+
+  it('moves just far enough to end the row on a pill past it', () => {
+    expect(tapWindow(4, 7, 12)).toBe(5);
+    expect(tapWindow(4, 8, 12)).toBe(6);
+  });
+
+  it('leads with a pill cut off on the left', () => {
+    expect(tapWindow(4, 3, 12)).toBe(3);
+  });
+
+  it('keeps a full row at the oldest end', () => {
+    expect(tapWindow(8, 11, 12)).toBe(9);
+    expect(tapWindow(10, 11, 12)).toBe(9);
+  });
+});
+
+describe('yearLabels', () => {
+  it('labels the first item of each older year', () => {
+    expect(yearLabels([2026, 2026, 2025, 2025, 2023])).toEqual([null, null, 2025, null, 2023]);
+  });
+
+  it('labels nothing in an empty list', () => {
+    expect(yearLabels([])).toEqual([]);
   });
 });
