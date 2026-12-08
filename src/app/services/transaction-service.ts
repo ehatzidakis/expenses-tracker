@@ -44,7 +44,15 @@ export interface CategoryStatGroup {
 
 export interface CategoryStat {
   count: number;
+  /** My share summed: what I actually paid. */
   sum: number;
+  /** The full bills summed (splits counted at their total). Only when asked for. */
+  householdSum?: number;
+}
+
+export interface CategoryStatOptions {
+  /** Also total the full bills, at one extra aggregate read per group. */
+  household?: boolean;
 }
 
 /** 'Utilities' or 'Utilities:12'. */
@@ -420,7 +428,10 @@ export class TransactionService {
    * Count and total amount per group, calculated by Firestore.
    * Costs about 1 read per group instead of 1 read per transaction.
    */
-  async fetchCategoryStats(groups: CategoryStatGroup[]): Promise<Record<string, CategoryStat>> {
+  async fetchCategoryStats(
+    groups: CategoryStatGroup[],
+    options: CategoryStatOptions = {},
+  ): Promise<Record<string, CategoryStat>> {
     const transactionsRef = collection(db, 'transactions');
     const entries = await Promise.all(
       groups.map(async (group) => {
@@ -428,12 +439,27 @@ export class TransactionService {
         if (group.subCategoryId != null) {
           filters.push(where('subCategoryId', '==', group.subCategoryId));
         }
-        const snapshot = await getAggregate(query(transactionsRef, ...filters), {
-          count: count(),
-          sum: sum('amount'),
-        });
+        const [snapshot, splits] = await Promise.all([
+          getAggregate(query(transactionsRef, ...filters), {
+            count: count(),
+            sum: sum('amount'),
+          }),
+          // Firestore can't sum "totalAmount if split, else amount", so total the splits apart:
+          // household = every share − the split shares + the split full bills.
+          options.household
+            ? getAggregate(query(transactionsRef, ...filters, where('isSplit', '==', true)), {
+                share: sum('amount'),
+                total: sum('totalAmount'),
+              })
+            : null,
+        ]);
         const data = snapshot.data();
         const stat: CategoryStat = { count: data.count, sum: Number(data.sum) || 0 };
+        if (splits) {
+          const split = splits.data();
+          stat.householdSum =
+            stat.sum - (Number(split.share) || 0) + (Number(split.total) || 0);
+        }
         return [categoryStatKey(group), stat] as const;
       }),
     );

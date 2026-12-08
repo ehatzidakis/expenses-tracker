@@ -19,9 +19,10 @@ describe('UtilitySumComponent', () => {
 
   beforeEach(async () => {
     fetchCategoryStats.mockReset();
-    // Internet: 80 + 60 over 2 bills; Water: 3 bills of 90; Energy: one bill of 50.
+    // Internet: 80 + 60 over 2 bills, both halved with a housemate (full bills 280);
+    // Water: 3 bills of 90; Energy: one bill of 50.
     fetchCategoryStats.mockResolvedValue({
-      'Utilities:14': { count: 2, sum: 140 },
+      'Utilities:14': { count: 2, sum: 140, householdSum: 280 },
       'Utilities:16': { count: 3, sum: 270 },
       'Utilities:12': { count: 1, sum: 50 },
     });
@@ -44,6 +45,7 @@ describe('UtilitySumComponent', () => {
     expect(fetchCategoryStats).toHaveBeenCalledTimes(1);
     const groups = fetchCategoryStats.mock.calls[0][0];
     expect(groups).toContainEqual({ category: 'Utilities', subCategoryId: 14 });
+    expect(fetchCategoryStats.mock.calls[0][1]).toEqual({ household: true });
     expect(groups.every((group: { category: string }) => group.category === 'Utilities')).toBe(
       true,
     );
@@ -69,6 +71,25 @@ describe('UtilitySumComponent', () => {
     expect(monthInternet?.average).toBe(70);
     expect(monthWater?.average).toBe(90);
     expect(monthEnergy?.average).toBe(50);
+  });
+
+  it('shows the household average beside mine, per bill and per month', () => {
+    const internet = () => component.utilityAverages().find((item) => item.label === 'Internet');
+    const water = () => component.utilityAverages().find((item) => item.label === 'Water');
+
+    expect(internet()).toMatchObject({ average: 35, householdAverage: 70 });
+    // No household total reported: the household paid what I paid.
+    expect(water()).toMatchObject({ average: 30, householdAverage: 30 });
+
+    component.viewMode.set('bill');
+    expect(internet()).toMatchObject({ average: 70, householdAverage: 140 });
+
+    fixture.detectChanges();
+    const row = [...(fixture.nativeElement as HTMLElement).querySelectorAll('li')].find((li) =>
+      li.textContent?.includes('Internet'),
+    )!;
+    expect(row.querySelector('.solo-average')?.textContent).toContain('€70.00');
+    expect(row.querySelector('.household-average')?.textContent).toContain('€140.00');
   });
 
   it('shows skeleton rows, not "No bills yet", while the totals load', async () => {

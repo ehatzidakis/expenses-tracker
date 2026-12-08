@@ -15,7 +15,10 @@ import {
 interface UtilityAverage {
   id: string;
   label: string;
+  /** My share, per bill or per month. */
   average: number;
+  /** The full bill (splits at their total), per bill or per month. */
+  householdAverage: number;
   count: number;
   svgPath: string;
   freq: string;
@@ -101,10 +104,38 @@ interface UtilityAverage {
               <span class="ml-auto shrink-0 text-right">
                 <!-- Other (17) and Taxes (18) never show an average -->
                 @if (item.count > 0 && item.id !== '18' && item.id !== '17') {
-                  <span class="block text-[13px] text-ink tabular-nums" appSensitive="xs">
-                    €{{ item.average | number: '1.2-2' }}
+                  <span class="flex items-center justify-end gap-2 text-[13px] tabular-nums">
+                    <span class="solo-average flex items-center gap-1 text-ink">
+                      <span appSensitive="xs">€{{ item.average | number: '1.2-2' }}</span>
+                      <svg
+                        class="size-3.5 shrink-0 text-ink-3"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="soloIcon" />
+                      </svg>
+                      <span class="sr-only">mine</span>
+                    </span>
+                    <span class="h-3.5 w-px bg-ink/20" aria-hidden="true"></span>
+                    <span class="household-average flex items-center gap-1 text-ink-2">
+                      <span appSensitive="xs">€{{ item.householdAverage | number: '1.2-2' }}</span>
+                      <svg
+                        class="size-4 shrink-0 text-ink-3"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="householdIcon" />
+                      </svg>
+                      <span class="sr-only">household</span>
+                    </span>
                   </span>
-                  <span class="block text-[12px] text-ink-3">{{ freqLabel(item.freq) }}</span>
+                  <span class="mt-0.5 block text-[12px] text-ink-3">{{ freqLabel(item.freq) }}</span>
                 } @else if (item.id === '18' || item.id === '17') {
                   <span class="block text-[12px] text-ink-3">Varies</span>
                 } @else {
@@ -145,6 +176,8 @@ interface UtilityAverage {
 export class UtilitySumComponent {
   protected readonly frame = SEGMENT_FRAME;
   protected readonly secondary = BUTTON_SECONDARY;
+  protected readonly soloIcon = SOLO_ICON;
+  protected readonly householdIcon = HOUSEHOLD_ICON;
 
   segment(active: boolean): string {
     return `${SEGMENT_BASE} ${active ? SEGMENT_ON : SEGMENT_OFF}`;
@@ -168,6 +201,7 @@ export class UtilitySumComponent {
     queryFn: () =>
       this.transactionService.fetchCategoryStats(
         UTILITY_TARGETS.map((target) => ({ category: 'Utilities', subCategoryId: target.id })),
+        { household: true },
       ),
   }));
   readonly expandedUtility = signal<string | null>(null);
@@ -185,14 +219,16 @@ export class UtilitySumComponent {
       const stat = stats[categoryStatKey({ category: 'Utilities', subCategoryId: target.id })];
       const count = stat?.count ?? 0;
       const sum = stat?.sum ?? 0;
-      const billAverage = count > 0 ? sum / count : 0;
-      const monthlyAverage = target.billMonths > 1 ? billAverage / target.billMonths : billAverage;
-      const average = mode === 'monthly' ? monthlyAverage : billAverage;
+      const householdSum = stat?.householdSum ?? sum;
+      const perBill = (total: number) => (count > 0 ? total / count : 0);
+      const perMode = (total: number) =>
+        mode === 'monthly' ? perBill(total) / target.billMonths : perBill(total);
 
       return {
         id: String(target.id),
         label: target.label,
-        average,
+        average: perMode(sum),
+        householdAverage: perMode(householdSum),
         count,
         svgPath: target.svg,
         freq: mode === 'monthly' ? '/monthly' : target.freq,
@@ -201,6 +237,14 @@ export class UtilitySumComponent {
     });
   });
 }
+
+/** One person: my share. */
+const SOLO_ICON =
+  'M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z';
+
+/** Two people: the whole household's bill. */
+const HOUSEHOLD_ICON =
+  'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z';
 
 const UTILITY_TARGETS = [
   {
