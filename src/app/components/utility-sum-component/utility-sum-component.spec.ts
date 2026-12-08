@@ -19,9 +19,11 @@ describe('UtilitySumComponent', () => {
 
   beforeEach(async () => {
     fetchCategoryStats.mockReset();
-    // Internet: 80 + 60 over 2 bills; Water: 3 bills of 90; Energy: one bill of 50.
+    // Internet: 80 + 60 over 2 bills; Water: 3 bills of 90; Energy: one bill of 50;
+    // Mobile: two bills of 20.
     fetchCategoryStats.mockResolvedValue({
       'Utilities:14': { count: 2, sum: 140 },
+      'Utilities:15': { count: 2, sum: 40 },
       'Utilities:16': { count: 3, sum: 270 },
       'Utilities:12': { count: 1, sum: 50 },
     });
@@ -58,7 +60,7 @@ describe('UtilitySumComponent', () => {
     expect(internet?.average).toBe(35);
     expect(water?.average).toBe(30);
     expect(energy?.average).toBe(50);
-    expect(mobile).toMatchObject({ average: 0, count: 0 });
+    expect(mobile).toMatchObject({ average: 20, count: 2 });
 
     component.viewMode.set('bill');
 
@@ -69,6 +71,28 @@ describe('UtilitySumComponent', () => {
     expect(monthInternet?.average).toBe(70);
     expect(monthWater?.average).toBe(90);
     expect(monthEnergy?.average).toBe(50);
+  });
+
+  it('shows the household at double mine, except for Mobile', () => {
+    const find = (label: string) =>
+      component.utilityAverages().find((item) => item.label === label);
+
+    expect(find('Internet')).toMatchObject({ average: 35, householdAverage: 70 });
+    expect(find('Water')).toMatchObject({ average: 30, householdAverage: 60 });
+    expect(find('Mobile')).toMatchObject({ average: 20, householdAverage: null });
+
+    component.viewMode.set('bill');
+    expect(find('Internet')).toMatchObject({ average: 70, householdAverage: 140 });
+
+    fixture.detectChanges();
+    const row = (label: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('li')].find((li) =>
+        li.textContent?.includes(label),
+      )!;
+    expect(row('Internet').querySelector('.solo-average')?.textContent).toContain('€70.00');
+    expect(row('Internet').querySelector('.household-average')?.textContent).toContain('€140.00');
+    expect(row('Mobile').querySelector('.solo-average')?.textContent).toContain('€20.00');
+    expect(row('Mobile').querySelector('.household-average')).toBeNull();
   });
 
   it('shows skeleton rows, not "No bills yet", while the totals load', async () => {
