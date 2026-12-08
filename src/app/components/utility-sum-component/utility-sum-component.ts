@@ -17,8 +17,8 @@ interface UtilityAverage {
   label: string;
   /** My share, per bill or per month. */
   average: number;
-  /** The full bill (splits at their total), per bill or per month. */
-  householdAverage: number;
+  /** The whole household's cost (double mine), or null for a bill that is mine alone. */
+  householdAverage: number | null;
   count: number;
   svgPath: string;
   freq: string;
@@ -119,21 +119,23 @@ interface UtilityAverage {
                       </svg>
                       <span class="sr-only">mine</span>
                     </span>
-                    <span class="h-3.5 w-px bg-ink/20" aria-hidden="true"></span>
-                    <span class="household-average flex items-center gap-1 text-ink-2">
-                      <span appSensitive="xs">€{{ item.householdAverage | number: '1.2-2' }}</span>
-                      <svg
-                        class="size-4 shrink-0 text-ink-3"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke-width="1.5"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="householdIcon" />
-                      </svg>
-                      <span class="sr-only">household</span>
-                    </span>
+                    @if (item.householdAverage !== null) {
+                      <span class="h-3.5 w-px bg-ink/20" aria-hidden="true"></span>
+                      <span class="household-average flex items-center gap-1 text-ink-2">
+                        <span appSensitive="xs">€{{ item.householdAverage | number: '1.2-2' }}</span>
+                        <svg
+                          class="size-4 shrink-0 text-ink-3"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="1.5"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="householdIcon" />
+                        </svg>
+                        <span class="sr-only">household</span>
+                      </span>
+                    }
                   </span>
                   <span class="mt-0.5 block text-[12px] text-ink-3">{{ freqLabel(item.freq) }}</span>
                 } @else if (item.id === '18' || item.id === '17') {
@@ -201,7 +203,6 @@ export class UtilitySumComponent {
     queryFn: () =>
       this.transactionService.fetchCategoryStats(
         UTILITY_TARGETS.map((target) => ({ category: 'Utilities', subCategoryId: target.id })),
-        { household: true },
       ),
   }));
   readonly expandedUtility = signal<string | null>(null);
@@ -219,7 +220,6 @@ export class UtilitySumComponent {
       const stat = stats[categoryStatKey({ category: 'Utilities', subCategoryId: target.id })];
       const count = stat?.count ?? 0;
       const sum = stat?.sum ?? 0;
-      const householdSum = stat?.householdSum ?? sum;
       const perBill = (total: number) => (count > 0 ? total / count : 0);
       const perMode = (total: number) =>
         mode === 'monthly' ? perBill(total) / target.billMonths : perBill(total);
@@ -228,7 +228,7 @@ export class UtilitySumComponent {
         id: String(target.id),
         label: target.label,
         average: perMode(sum),
-        householdAverage: perMode(householdSum),
+        householdAverage: target.solo ? null : perMode(sum) * HOUSEHOLD_SIZE,
         count,
         svgPath: target.svg,
         freq: mode === 'monthly' ? '/monthly' : target.freq,
@@ -237,6 +237,9 @@ export class UtilitySumComponent {
     });
   });
 }
+
+/** Household bills are shared by two, so the household pays double my share. */
+const HOUSEHOLD_SIZE = 2;
 
 /** One person: my share. */
 const SOLO_ICON =
@@ -264,6 +267,8 @@ const UTILITY_TARGETS = [
   {
     id: 15,
     label: 'Mobile',
+    /** My own line: no household share. */
+    solo: true,
     svg: 'M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3',
     freq: '/monthly',
     billMonths: 1,
