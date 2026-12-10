@@ -197,7 +197,8 @@ function kioskUids(env: Env): string[] {
 // ---- Sending ----
 
 // `kind` lets the app's service worker tell pushes apart: 'pending' and 'request' bump the
-// badge, and tapping a 'request' opens the kiosk's Requests tab.
+// badge, tapping a 'request' opens the kiosk's Requests tab, and tapping a 'pending' opens the
+// admin's Splitz tab.
 interface OutgoingNotification {
   kind: 'pending' | 'request' | 'test';
   title: string;

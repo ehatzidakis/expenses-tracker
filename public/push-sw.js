@@ -8,14 +8,17 @@ importScripts('./ngsw-worker.js');
 // last looked, so it reloads the pending list instead of trusting its cache.
 const BADGE_CACHE = 'app-badge';
 const BADGE_KEY = '/__app-badge';
-// Shared with KioskShellComponent.
+// Shared with src/app/utils/notification-tab.ts.
 const OPEN_TAB_KEY = '/__open-tab';
 
 // Every notification opens the app at '/'. Opening a different address (like '/?tab=requests')
 // left the kiosk iPhone on a blank screen, so the wanted tab is passed through the cache instead.
+// A request opens the kiosk's Requests tab; a pending item opens the admin's Splitz tab.
 self.addEventListener('notificationclick', (event) => {
-  if (event.notification?.data?.kind === 'request') {
-    event.waitUntil(saveOpenTab('requests'));
+  const kind = event.notification?.data?.kind;
+  const tab = kind === 'request' ? 'requests' : kind === 'pending' ? 'splitz' : null;
+  if (tab) {
+    event.waitUntil(saveOpenTab(tab));
   }
 });
 
