@@ -28,6 +28,8 @@ import { SplitStateStore } from './split-state.store';
 import { RecurringTemplatesComponent, TemplatePick } from './recurring-templates.component';
 import { applyTemplate } from './recurring-templates.util';
 import {
+  linkTargetLabel,
+  linkTargets,
   shouldSaveTransactionForApproval,
   TransactionFormModel,
   defaultTransactionModel,
@@ -144,7 +146,7 @@ import {
             <div id="tx-more" class="flex flex-col gap-4 pb-4">
               @if (!sendToKiosk()) {
                 <div class="flex flex-col gap-1.5">
-                  <span id="tx-trip-label" [class]="fieldLabel">Trip</span>
+                  <span id="tx-trip-label" [class]="fieldLabel">Trip or one-off</span>
                   <div role="group" aria-labelledby="tx-trip-label" [class]="segmentFrame + ' grid-cols-2'">
                     <button
                       type="button"
@@ -152,7 +154,7 @@ import {
                       [attr.aria-pressed]="!linkWithAdjustment()"
                       (click)="toggleLinkWithAdjustment(false)"
                     >
-                      No trip
+                      None
                     </button>
                     <button
                       type="button"
@@ -160,16 +162,16 @@ import {
                       [attr.aria-pressed]="linkWithAdjustment()"
                       (click)="toggleLinkWithAdjustment(true)"
                     >
-                      Add to a trip
+                      Add to a trip or one-off
                     </button>
                   </div>
                   @if (linkWithAdjustment()) {
-                    @if (selectableTrips().length === 0) {
+                    @if (targets().length === 0) {
                       <p class="text-[13px] text-ink-3">
-                        No trip is accepting expenses. Add one from the Trip tab above, or reopen one in Budget › Trips.
+                        Nothing is accepting expenses. Add a trip, or a one-off that holds purchases, from the tabs above, or reopen one in Budget.
                       </p>
                     } @else {
-                      <label for="tx-trip" class="sr-only">Which trip</label>
+                      <label for="tx-trip" class="sr-only">Which trip or one-off</label>
                       <div class="relative">
                         <select
                           id="tx-trip"
@@ -177,9 +179,9 @@ import {
                           (change)="selectedAdjustmentId.set($any($event.target).value)"
                           [class]="field + ' appearance-none pr-10'"
                         >
-                          <option value="">Pick a trip</option>
-                          @for (trip of selectableTrips(); track trip.id) {
-                            <option [value]="trip.id">{{ trip.title }}</option>
+                          <option value="">Pick a trip or one-off</option>
+                          @for (target of targets(); track target.id) {
+                            <option [value]="target.id">{{ linkTargetLabel(target) }}</option>
                           }
                         </select>
                         <svg
@@ -367,9 +369,9 @@ export class CreateTransactionFormComponent {
     required(schemaPath.category, { message: 'Category is required' });
   });
 
-  readonly selectableTrips = computed(() =>
-    (this.adjustmentsQuery.data() ?? []).filter((a) => a.isTrip && a.isSelectable),
-  );
+  /** Open trips and open one-offs that hold purchases. */
+  readonly targets = computed(() => linkTargets(this.adjustmentsQuery.data() ?? []));
+  protected readonly linkTargetLabel = linkTargetLabel;
 
   readonly activeCategories = computed(() =>
     this.linkWithAdjustment() ? this.tripCategories : this.regularCategories,
@@ -420,8 +422,8 @@ export class CreateTransactionFormComponent {
   readonly moreSummary = computed(() => {
     const parts: string[] = [];
     if (this.linkWithAdjustment()) {
-      const trip = this.selectableTrips().find((t) => t.id === this.selectedAdjustmentId());
-      parts.push(trip?.title ?? 'Trip');
+      const target = this.targets().find((t) => t.id === this.selectedAdjustmentId());
+      parts.push(target ? linkTargetLabel(target) : 'Trip or one-off');
     }
     if (this.hasComment()) parts.push('Comment');
     if (this.sendToKiosk()) parts.push('To kiosk');
@@ -642,7 +644,7 @@ export class CreateTransactionFormComponent {
       const posted = this.linkWithAdjustment()
         ? null
         : { category: result.payload.category, monthName: monthNameOf(result.payload.date) };
-      const tripTitle = this.selectableTrips().find((t) => t.id === this.selectedAdjustmentId())?.title;
+      const tripTitle = this.targets().find((t) => t.id === this.selectedAdjustmentId())?.title;
 
       await this.queryClient.invalidateQueries({ queryKey: ['expenses'] });
       await this.queryClient.invalidateQueries({ queryKey: ['adjustments'] });
