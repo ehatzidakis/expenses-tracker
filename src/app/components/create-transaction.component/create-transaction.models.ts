@@ -19,6 +19,8 @@ export interface AdjustmentFormModel {
   endDate: string;
   isTrip?: boolean;
   isSelectable?: boolean;
+  /** A one-off that holds purchases: no amount of its own, its linked transactions add up. */
+  isGroup?: boolean;
 }
 
 export function todayDateInputValue(): string {
@@ -67,5 +69,6 @@ export function defaultAdjustmentModel(): AdjustmentFormModel {
     endDate: todayDateInputValue(),
     isTrip: false,
     isSelectable: false,
+    isGroup: false,
   };
 }

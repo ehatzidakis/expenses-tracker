@@ -10,6 +10,7 @@ import { SplitFieldsComponent } from './split-fields.component';
 import { SplitStateStore } from './split-state.store';
 import { AdjustmentFormModel, defaultAdjustmentModel } from './create-transaction.models';
 import { buildAdjustmentPayload } from './transaction-payload';
+import { holdsPurchases } from '../../models/adjustments.model';
 
 @Component({
   selector: 'app-create-adjustment-form',
@@ -26,10 +27,11 @@ import { buildAdjustmentPayload } from './transaction-payload';
         [startDateField]="adjustmentForm.startDate"
         [endDateField]="adjustmentForm.endDate"
         (selectableChange)="setIsSelectable($event)"
+        (groupChange)="setIsGroup($event)"
         (additionChange)="isAddition.set($event)"
         (amountChange)="adjustmentModel.update((model) => ({ ...model, amount: $event }))"
       />
-      @if (!adjustmentModel().isTrip) {
+      @if (!holdsPurchases(adjustmentModel())) {
         <app-split-fields
           [amount]="adjustmentModel().amount"
           [people]="allPeople"
@@ -71,6 +73,7 @@ export class CreateAdjustmentFormComponent {
   readonly splitStore = inject(SplitStateStore);
 
   readonly allPeople: Person[] = PEOPLE;
+  protected readonly holdsPurchases = holdsPurchases;
 
   readonly isAddition = signal<boolean>(true);
   readonly adjustmentModel = signal<AdjustmentFormModel>(defaultAdjustmentModel());
@@ -119,7 +122,21 @@ export class CreateAdjustmentFormComponent {
     this.adjustmentModel.update((m) => ({
       ...m,
       isTrip: value,
+      isGroup: false,
       // A new trip takes expenses straight away; it can be closed once it's over.
+      isSelectable: value,
+      amount: value ? 0.0 : m.amount,
+    }));
+    if (value) {
+      this.isAddition.set(false);
+    }
+  }
+
+  /** A one-off that holds several purchases: an open expense whose purchases add up. */
+  setIsGroup(value: boolean): void {
+    this.adjustmentModel.update((m) => ({
+      ...m,
+      isGroup: value,
       isSelectable: value,
       amount: value ? 0.0 : m.amount,
     }));

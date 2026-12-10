@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CreateSplitState } from './split-fields.component';
 import { TransactionFormModel } from './create-transaction.models';
-import { buildTransactionPayload, buildTransactionUpdatePayload } from './transaction-payload';
+import {
+  buildAdjustmentPayload,
+  buildTransactionPayload,
+  buildTransactionUpdatePayload,
+} from './transaction-payload';
 
 const model: TransactionFormModel = {
   date: '2026-09-26',
@@ -106,5 +110,35 @@ describe('buildTransactionUpdatePayload', () => {
     });
 
     expect(result.ok).toBe(false);
+  });
+});
+
+describe('buildAdjustmentPayload for a one-off that holds purchases', () => {
+  it('builds a grouped one-off as an open expense with no amount and no split', () => {
+    const result = buildAdjustmentPayload(
+      {
+        description: ' Christmas 2026 ',
+        amount: 50,
+        startDate: '2026-12-01',
+        endDate: '2026-12-24',
+        isTrip: false,
+        isGroup: true,
+        isSelectable: true,
+      },
+      { goesSplitzes: true, splitWith: [2], paidById: 'me', customSplitMode: false, customSplitAmounts: {} },
+      true,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      payload: expect.objectContaining({
+        description: 'Christmas 2026',
+        amount: 0,
+        isAddition: false,
+        isTrip: false,
+        isGroup: true,
+        isSelectable: true,
+      }),
+    });
   });
 });

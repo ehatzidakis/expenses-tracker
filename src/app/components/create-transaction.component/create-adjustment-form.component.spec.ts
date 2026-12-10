@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { QueryClient } from '@tanstack/angular-query-experimental';
 import { CreateAdjustmentFormComponent } from './create-adjustment-form.component';
 import { SplitStateStore } from './split-state.store';
+import { AdjustmentService } from '../../services/adjustment-service';
 
 describe('CreateAdjustmentFormComponent', () => {
   let component: CreateAdjustmentFormComponent;
@@ -44,5 +45,57 @@ describe('CreateAdjustmentFormComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       "The last day can't be before the first day.",
     );
+  });
+});
+
+describe('CreateAdjustmentFormComponent, one-off that holds purchases', () => {
+  let component: CreateAdjustmentFormComponent;
+  let fixture: ComponentFixture<CreateAdjustmentFormComponent>;
+  const createAdjustment = vi.fn().mockResolvedValue('new-id');
+
+  beforeEach(async () => {
+    createAdjustment.mockClear();
+    await TestBed.configureTestingModule({
+      imports: [CreateAdjustmentFormComponent],
+      providers: [
+        { provide: QueryClient, useValue: new QueryClient() },
+        { provide: AdjustmentService, useValue: { createAdjustment } },
+        SplitStateStore,
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(CreateAdjustmentFormComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('isTrip', false);
+    await fixture.whenStable();
+  });
+
+  it('offers the switch on a one-off', () => {
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Holds several purchases');
+  });
+
+  it('hides the amount and starts open when it holds several purchases', async () => {
+    component.setIsGroup(true);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#adj-amount')).toBeNull();
+    expect(el.textContent).toContain('Accepting expenses');
+    expect(el.textContent).not.toContain('Income');
+    expect(component.adjustmentModel()).toEqual(
+      expect.objectContaining({ isGroup: true, isSelectable: true, amount: 0 }),
+    );
+  });
+
+  it('goes back to a plain one-off after adding a grouped one', async () => {
+    component.setIsGroup(true);
+    component.adjustmentModel.update((m) => ({ ...m, description: 'Christmas' }));
+    await fixture.whenStable();
+    await component.onSubmit(new Event('submit'));
+    await fixture.whenStable();
+    expect(createAdjustment).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Christmas', isGroup: true, amount: 0 }),
+    );
+    expect(component.adjustmentModel().isGroup).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#adj-amount')).not.toBeNull();
   });
 });
