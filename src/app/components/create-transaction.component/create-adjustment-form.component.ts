@@ -132,17 +132,13 @@ export class CreateAdjustmentFormComponent {
     }
   }
 
-  /** A one-off that holds several purchases: an open expense whose purchases add up. */
+  /**
+   * A one-off that holds several purchases starts open. The typed amount and Income/Expense are
+   * left as they are (the payload saves it as an expense with no amount of its own), so turning
+   * the switch back off brings them back unchanged.
+   */
   setIsGroup(value: boolean): void {
-    this.adjustmentModel.update((m) => ({
-      ...m,
-      isGroup: value,
-      isSelectable: value,
-      amount: value ? 0.0 : m.amount,
-    }));
-    if (value) {
-      this.isAddition.set(false);
-    }
+    this.adjustmentModel.update((m) => ({ ...m, isGroup: value, isSelectable: value }));
   }
 
   setIsSelectable(value: boolean): void {

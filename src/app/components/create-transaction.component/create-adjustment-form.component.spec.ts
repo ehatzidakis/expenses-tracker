@@ -82,7 +82,7 @@ describe('CreateAdjustmentFormComponent, one-off that holds purchases', () => {
     expect(el.textContent).toContain('Accepting expenses');
     expect(el.textContent).not.toContain('Income');
     expect(component.adjustmentModel()).toEqual(
-      expect.objectContaining({ isGroup: true, isSelectable: true, amount: 0 }),
+      expect.objectContaining({ isGroup: true, isSelectable: true }),
     );
   });
 
@@ -97,5 +97,15 @@ describe('CreateAdjustmentFormComponent, one-off that holds purchases', () => {
     );
     expect(component.adjustmentModel().isGroup).toBe(false);
     expect((fixture.nativeElement as HTMLElement).querySelector('#adj-amount')).not.toBeNull();
+  });
+
+  it('keeps the type and amount typed before when the switch goes back off', async () => {
+    component.adjustmentModel.update((m) => ({ ...m, amount: 40 }));
+    component.isAddition.set(true);
+    component.setIsGroup(true);
+    component.setIsGroup(false);
+    await fixture.whenStable();
+    expect(component.isAddition()).toBe(true);
+    expect(component.adjustmentModel().amount).toBe(40);
   });
 });
