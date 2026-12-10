@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Transaction } from '../../models/transaction.model';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import {
@@ -27,7 +27,7 @@ import { SheetComponent } from '../sheet/sheet';
         (click)="expanded.update((value) => !value)"
       >
         <h2 id="recent-heading" class="type-wide text-[13px] font-semibold uppercase text-ink-2">
-          Recent
+          {{ heading() }}
           @if (transactions().length) {
             <span class="ml-1 font-normal normal-case text-ink-3">{{ transactions().length }}</span>
           }
@@ -71,7 +71,10 @@ export class RecentTransactionsComponent {
 
   readonly monthName = input<string | null>(null);
   readonly adjustmentId = input<string | null>(null);
-  readonly expanded = signal(false);
+  /** Open from the start, e.g. inside a one-off that was just expanded. */
+  readonly startExpanded = input(false);
+  readonly heading = input('Recent');
+  readonly expanded = linkedSignal(() => this.startExpanded());
   readonly selected = signal<Transaction | null>(null);
   readonly tripCategories = TRIP_CATEGORY_NAMES;
 

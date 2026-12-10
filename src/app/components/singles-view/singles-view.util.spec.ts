@@ -60,4 +60,19 @@ describe('singles-view util', () => {
     });
     expect(singlesTotals([])).toEqual({ count: 0, incoming: 0, outgoing: 0, net: 0 });
   });
+
+  it('counts a grouped one-off as spending and hides it under Income', () => {
+    const group: Adjustment = {
+      id: 'xmas',
+      title: 'Christmas',
+      adjType: false,
+      amount: 120,
+      startDate: new Date('2026-12-01'),
+      endDate: new Date('2026-12-24'),
+      isGroup: true,
+    };
+    expect(singlesTotals([group]).outgoing).toBe(120);
+    expect(filterSingles([group], 'addition', null)).toEqual([]);
+    expect(filterSingles([group], null, 2026)).toEqual([group]);
+  });
 });

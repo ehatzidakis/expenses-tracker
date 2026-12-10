@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import type { Adjustment } from '../../models/adjustments.model';
+import { QueryClient } from '@tanstack/angular-query-experimental';
+import { TransactionService } from '../../services/transaction-service';
 import { SinglesViewComponent } from './singles-view';
 
 function adj(id: string, adjType: boolean, amount: number, start: string): Adjustment {
@@ -111,5 +113,92 @@ describe('SinglesViewComponent', () => {
 
     expect(el.textContent).toContain('No one-offs yet');
     expect(query('filter-addition')).toBeNull();
+  });
+});
+
+describe('SinglesViewComponent with a one-off that holds purchases', () => {
+  let component: SinglesViewComponent;
+  let fixture: ComponentFixture<SinglesViewComponent>;
+  let el: HTMLElement;
+  const fetchTripTransactions = vi.fn().mockResolvedValue([]);
+  const christmas: Adjustment = {
+    id: 'xmas',
+    title: 'Christmas',
+    adjType: false,
+    amount: 85,
+    startDate: new Date('2026-12-01'),
+    endDate: new Date('2026-12-24'),
+    isGroup: true,
+    isSelectable: true,
+  };
+
+  const cardButton = (title: string) =>
+    Array.from(el.querySelectorAll<HTMLButtonElement>('app-adjustment-card > button')).find((b) =>
+      b.textContent?.includes(title),
+    )!;
+  const panel = () => el.querySelector('[data-testid="group-panel"]');
+
+  async function click(button: HTMLElement | null) {
+    button!.click();
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    localStorage.removeItem('stealth_mode_enabled');
+    fetchTripTransactions.mockClear();
+    await TestBed.configureTestingModule({
+      imports: [SinglesViewComponent],
+      providers: [
+        { provide: QueryClient, useValue: new QueryClient() },
+        { provide: TransactionService, useValue: { fetchTripTransactions } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(SinglesViewComponent);
+    component = fixture.componentInstance;
+    el = fixture.nativeElement;
+    fixture.componentRef.setInput('adjustments', [christmas, ...LIST]);
+    await fixture.whenStable();
+  });
+
+  it('tapping a grouped one-off expands it instead of editing', async () => {
+    const edited: Adjustment[] = [];
+    component.edit.subscribe((a) => edited.push(a));
+
+    await click(cardButton('Christmas'));
+
+    expect(edited).toEqual([]);
+    expect(panel()).not.toBeNull();
+    expect(fetchTripTransactions).toHaveBeenCalledWith('xmas');
+    expect(cardButton('Christmas').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('tapping it again collapses it', async () => {
+    await click(cardButton('Christmas'));
+    await click(cardButton('Christmas'));
+
+    expect(panel()).toBeNull();
+    expect(cardButton('Christmas').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('Edit one-off in the panel opens the edit sheet', async () => {
+    const edited: Adjustment[] = [];
+    component.edit.subscribe((a) => edited.push(a));
+
+    await click(cardButton('Christmas'));
+    await click(el.querySelector<HTMLButtonElement>('[data-testid="edit-group"]'));
+
+    expect(edited).toEqual([christmas]);
+  });
+
+  it('a plain one-off still opens edit directly', async () => {
+    const edited: Adjustment[] = [];
+    component.edit.subscribe((a) => edited.push(a));
+
+    await click(cardButton('Car'));
+
+    expect(edited.map((a) => a.id)).toEqual(['Car']);
+    expect(panel()).toBeNull();
+    expect(cardButton('Car').hasAttribute('aria-expanded')).toBe(false);
   });
 });
