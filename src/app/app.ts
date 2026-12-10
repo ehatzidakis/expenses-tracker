@@ -8,6 +8,7 @@ import { CreateTransactionComponent } from './components/create-transaction.comp
 import { OverviewPageComponent } from './components/overview-page/overview-page';
 import { AuthService } from './services/auth.service';
 import { PendingBadgeService } from './services/pending-badge.service';
+import { openTabFromNotifications } from './utils/notification-tab';
 import { KioskShellComponent } from './components/kiosk-shell/kiosk-shell.component';
 import { BudgetPageComponent } from './components/budget-page/budget-page';
 import { SplitzesPageComponent } from './components/splitzes-modal.component/splitzes-modal.component';
@@ -64,6 +65,9 @@ export class AppComponent {
       const role = this.currentRole();
       if (role) this.injector.get(PendingBadgeService).start(role);
     });
+
+    // Tapping a "new pending transaction" notification opens Splitz, where it is reviewed.
+    openTabFromNotifications('splitz', () => this.state.setActiveTab('splitz'));
 
     // Signing out from Settings: the next sign-in starts on Budget, not on Settings.
     effect(() => {
