@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { QueryClient } from '@tanstack/angular-query-experimental';
 
 import { EditAdjustmentComponent } from './edit-adjustment.component';
+import { AdjustmentService } from '../../services/adjustment-service';
+import type { Adjustment } from '../../models/adjustments.model';
 
 describe('EditAdjustmentComponent', () => {
   let component: EditAdjustmentComponent;
@@ -63,5 +65,59 @@ describe('EditAdjustmentComponent', () => {
     expect(text).toContain('Accepting expenses');
     expect(text).not.toContain('Income');
     expect((fixture.nativeElement as HTMLElement).querySelector('#adj-edit-amount')).toBeNull();
+  });
+});
+
+describe('EditAdjustmentComponent, one-off that holds purchases', () => {
+  let component: EditAdjustmentComponent;
+  let fixture: ComponentFixture<EditAdjustmentComponent>;
+  const updateAdjustment = vi.fn().mockResolvedValue(undefined);
+  const christmas: Adjustment = {
+    id: 'x',
+    title: 'Christmas',
+    adjType: false,
+    amount: 85,
+    startDate: new Date('2026-12-01'),
+    endDate: new Date('2026-12-24'),
+    isGroup: true,
+    isSelectable: true,
+  };
+
+  beforeEach(async () => {
+    updateAdjustment.mockClear();
+    await TestBed.configureTestingModule({
+      imports: [EditAdjustmentComponent],
+      providers: [
+        { provide: QueryClient, useValue: new QueryClient() },
+        { provide: AdjustmentService, useValue: { updateAdjustment } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(EditAdjustmentComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('adjustment', christmas);
+    await fixture.whenStable();
+  });
+
+  it('edits a grouped one-off by name, dates and Accepting expenses only', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#adj-edit-amount')).toBeNull();
+    expect(el.textContent).toContain('Accepting expenses');
+    expect(el.textContent).not.toContain('Income');
+    expect(el.textContent).not.toContain('Trip');
+  });
+
+  it('saves without writing the total back', async () => {
+    await component.onSubmit(new Event('submit'));
+    expect(updateAdjustment).toHaveBeenCalledWith(
+      'x',
+      expect.objectContaining({ amount: undefined, isTrip: false, isSelectable: true }),
+    );
+  });
+
+  it('names its total when asking to delete it', () => {
+    expect(component.deleteText().message).toBe(
+      "The one-off and its €85.00 total will be removed. This can't be undone.",
+    );
   });
 });

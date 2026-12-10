@@ -29,8 +29,8 @@ import { dateFieldError } from '../../utils/date-order';
         }
       </div>
 
-      <!-- A trip's total is the sum of its transactions, so it has no amount to edit. -->
-      @if (!isTrip()) {
+      <!-- A trip's or grouped one-off's total is the sum of its transactions: no amount to edit. -->
+      @if (!isTrip() && !holdsPurchases()) {
         <app-edit-amount-field
           inputId="adj-edit-amount"
           [amount]="amount()"
@@ -105,6 +105,8 @@ export class AdjustmentEditFieldsComponent {
   protected readonly fieldError = FIELD_ERROR;
 
   readonly isTrip = input(false);
+  /** A grouped one-off: named and dated like a one-off, but with no amount of its own. */
+  readonly holdsPurchases = input(false);
   readonly amount = input.required<number>();
   readonly descriptionField = input.required<FieldTree<string>>();
   readonly amountField = input.required<FieldTree<number>>();

@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal, input, output } from '@ang
 import { euros } from '../../utils/confirm-text';
 import { AdjustmentService } from '../../services/adjustment-service';
 import { QueryClient } from '@tanstack/angular-query-experimental';
-import { Adjustment } from '../../models/adjustments.model';
+import { Adjustment, holdsPurchases } from '../../models/adjustments.model';
 import { form, maxLength, required, validate } from '@angular/forms/signals';
 import { DATE_ORDER, dateOrderMessage } from '../../utils/date-order';
 import { PrivacyService } from '../../services/privacy.service';
@@ -55,6 +55,7 @@ function formatDateForInput(dateVal: Date | string): string {
     >
       <app-adjustment-edit-fields
         [isTrip]="adjustment().isTrip ?? false"
+        [holdsPurchases]="holds()"
         [amount]="adjustmentModel().amount"
         [descriptionField]="adjustmentForm.description"
         [amountField]="adjustmentForm.amount"
@@ -64,7 +65,7 @@ function formatDateForInput(dateVal: Date | string): string {
       />
 
       <app-adjustment-edit-options
-        [editingTrip]="adjustment().isTrip ?? false"
+        [holdsPurchases]="holds()"
         [isAddition]="adjustmentModel().isAddition"
         [isTrip]="adjustmentModel().isTrip ?? false"
         [isSelectable]="adjustmentModel().isSelectable ?? false"
@@ -83,6 +84,8 @@ export class EditAdjustmentComponent {
   readonly showDeleteConfirm = signal(false);
 
   readonly adjustment = input.required<Adjustment>();
+  /** A trip or a grouped one-off: its total comes from its linked transactions. */
+  readonly holds = computed(() => holdsPurchases(this.adjustment()));
 
   /** Names the trip or one-off and its amount, so the right one goes. */
   readonly deleteText = computed(() => {
@@ -91,7 +94,9 @@ export class EditAdjustmentComponent {
     const title = adj.title?.trim() ? `Delete “${adj.title.trim()}”?` : `Delete this ${kind}?`;
     const amount = adj.isTrip
       ? `The trip and its ${euros(adj.amount)} total will be removed.`
-      : `This ${adj.adjType ? 'income' : 'expense'} of ${euros(adj.amount)} will be removed.`;
+      : adj.isGroup
+        ? `The one-off and its ${euros(adj.amount)} total will be removed.`
+        : `This ${adj.adjType ? 'income' : 'expense'} of ${euros(adj.amount)} will be removed.`;
     return { title, message: `${amount} This can't be undone.` };
   });
 
@@ -175,9 +180,10 @@ export class EditAdjustmentComponent {
     }
 
     const value = this.adjustmentModel();
-    // A trip's total comes from its transactions, so only a one-off needs an amount.
-    const editingTrip = this.adjustment().isTrip ?? false;
-    if (!editingTrip && value.amount <= 0) {
+    // A trip's or grouped one-off's total comes from its transactions, so only a plain one-off
+    // needs an amount, and the stored total is never written back over newer purchases.
+    const holds = this.holds();
+    if (!holds && value.amount <= 0) {
       this.errorMessage.set('Amount must be greater than 0');
       return;
     }
@@ -188,7 +194,7 @@ export class EditAdjustmentComponent {
     try {
       await this.adjustmentService.updateAdjustment(this.adjustment().id, {
         description: value.description.trim(),
-        amount: editingTrip ? undefined : value.amount,
+        amount: holds ? undefined : value.amount,
         startDate: value.startDate,
         endDate: value.endDate,
         isAddition: value.isAddition,
