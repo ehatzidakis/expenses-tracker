@@ -22,6 +22,7 @@ export interface NewAdjustmentInput {
   isAddition: boolean; // true for addition, false for deduction
   isTrip?: boolean; // Optional: true if it's a trip-related adjustment
   isSelectable?: boolean; // Optional: true if the adjustment can be selected
+  isGroup?: boolean; // Optional: a one-off that holds linked transactions
 }
 
 @Injectable({
@@ -78,6 +79,7 @@ export class AdjustmentService {
         rawEndDate instanceof Timestamp ? rawEndDate.toDate() : new Date(rawEndDate as string),
       isTrip: Boolean(data['isTrip']),
       isSelectable: Boolean(data['isSelectable']),
+      isGroup: Boolean(data['isGroup']),
     } as Adjustment;
   }
 
@@ -92,6 +94,7 @@ export class AdjustmentService {
       endDate: input.endDate,
       isTrip: input.isTrip ?? false,
       isSelectable: input.isSelectable ?? false,
+      isGroup: input.isGroup ?? false,
     });
     await this.syncMarker.bump();
     return adjustmentRef.id;

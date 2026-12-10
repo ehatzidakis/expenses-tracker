@@ -1,3 +1,5 @@
+import type { Adjustment } from '../../models/adjustments.model';
+
 export type EntryType = 'transaction' | 'adjustment';
 /** What the Add tab's top switch picks: a one-off and a trip are both adjustments underneath. */
 export type EntryKind = 'transaction' | 'oneoff' | 'trip';
@@ -19,6 +21,8 @@ export interface AdjustmentFormModel {
   endDate: string;
   isTrip?: boolean;
   isSelectable?: boolean;
+  /** A one-off that holds purchases: no amount of its own, its linked transactions add up. */
+  isGroup?: boolean;
 }
 
 export function todayDateInputValue(): string {
@@ -67,5 +71,16 @@ export function defaultAdjustmentModel(): AdjustmentFormModel {
     endDate: todayDateInputValue(),
     isTrip: false,
     isSelectable: false,
+    isGroup: false,
   };
+}
+
+/** What a transaction can be linked to: open trips and open one-offs that hold purchases. */
+export function linkTargets(adjustments: Adjustment[]): Adjustment[] {
+  return adjustments.filter((a) => (a.isTrip || a.isGroup) && a.isSelectable);
+}
+
+/** A grouped one-off is marked so it reads apart from the trips in the same list. */
+export function linkTargetLabel(a: Adjustment): string {
+  return a.isGroup && !a.isTrip ? `${a.title} (one-off)` : a.title;
 }

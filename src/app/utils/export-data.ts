@@ -37,6 +37,7 @@ export const ADJUSTMENT_COLUMNS = [
   'endDate',
   'isTrip',
   'isSelectable',
+  'isGroup',
 ] as const;
 
 function csvCell(value: unknown): string {

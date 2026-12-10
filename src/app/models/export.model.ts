@@ -31,6 +31,7 @@ export interface ExportAdjustment {
   endDate: string;
   isTrip: boolean;
   isSelectable: boolean;
+  isGroup: boolean;
 }
 
 export interface ExportExpenseSummary {

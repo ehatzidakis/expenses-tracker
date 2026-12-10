@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { Adjustment } from '../../models/adjustments.model';
 import {
   isDateInCurrentMonth,
+  linkTargetLabel,
+  linkTargets,
   shouldSaveTransactionForApproval,
 } from './create-transaction.models';
 
@@ -28,5 +31,38 @@ describe('transaction date routing', () => {
   it('rejects malformed dates instead of treating them as current-month dates', () => {
     expect(isDateInCurrentMonth('not-a-date', currentDate)).toBe(false);
     expect(isDateInCurrentMonth('', currentDate)).toBe(false);
+  });
+});
+
+describe('linkTargets', () => {
+  const a = (id: string, extra: Partial<Adjustment>): Adjustment => ({
+    id,
+    title: id,
+    adjType: false,
+    amount: 0,
+    startDate: new Date(),
+    endDate: new Date(),
+    ...extra,
+  });
+
+  it('lists open trips and open grouped one-offs only', () => {
+    const list = [
+      a('Rome', { isTrip: true, isSelectable: true }),
+      a('Paris', { isTrip: true, isSelectable: false }),
+      a('Christmas', { isGroup: true, isSelectable: true }),
+      a('Birthdays', { isGroup: true, isSelectable: false }),
+      a('Laptop', {}),
+      a('Old flag', { isSelectable: true }),
+    ];
+    expect(linkTargets(list).map((t) => t.id)).toEqual(['Rome', 'Christmas']);
+  });
+});
+
+describe('linkTargetLabel', () => {
+  it('marks grouped one-offs so they read apart from trips', () => {
+    expect(linkTargetLabel({ title: 'Christmas', isGroup: true } as Adjustment)).toBe(
+      'Christmas (one-off)',
+    );
+    expect(linkTargetLabel({ title: 'Rome', isTrip: true } as Adjustment)).toBe('Rome');
   });
 });

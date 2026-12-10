@@ -2,6 +2,7 @@ import { categoryRequiresSubcategory } from '../../services/expense-state.servic
 import { computeSplit } from '../../services/splitz.service';
 import { NewTransactionInput } from '../../services/transaction-service';
 import { NewAdjustmentInput } from '../../services/adjustment-service';
+import { holdsPurchases } from '../../models/adjustments.model';
 import { CreateSplitState } from './split-fields.component';
 import { AdjustmentFormModel, TransactionFormModel } from './create-transaction.models';
 
@@ -162,9 +163,11 @@ export function buildAdjustmentPayload(
   split: CreateSplitState,
   isAddition: boolean,
 ): BuildResult<NewAdjustmentInput> {
-  let finalAmount = model.isTrip ? 0.0 : model.amount;
+  // A trip or a grouped one-off has no amount of its own: its linked transactions add up.
+  const holds = holdsPurchases(model);
+  let finalAmount = holds ? 0.0 : model.amount;
 
-  if (split.goesSplitzes && split.splitWith.length > 0 && !model.isTrip) {
+  if (split.goesSplitzes && split.splitWith.length > 0 && !holds) {
     const { myShare } = computeSplit(model.amount, split.paidById, split.splitWith);
     finalAmount = myShare;
   }
@@ -174,9 +177,10 @@ export function buildAdjustmentPayload(
     amount: finalAmount,
     startDate: model.startDate,
     endDate: model.endDate,
-    isAddition: model.isTrip ? false : isAddition,
+    isAddition: holds ? false : isAddition,
     isTrip: model.isTrip,
     isSelectable: model.isSelectable,
+    isGroup: model.isGroup ?? false,
   };
 
   return { ok: true, payload };

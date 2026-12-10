@@ -14,8 +14,9 @@ import {
   host: { class: 'block' },
   template: `
     <div class="flex flex-col gap-4">
-      <!-- A trip stays a trip and its total comes from its transactions: only Accepting expenses is left. -->
-      @if (!editingTrip()) {
+      <!-- A trip or grouped one-off stays what it is and its total comes from its transactions:
+           only Accepting expenses is left. -->
+      @if (!holdsPurchases()) {
       <div class="flex flex-col gap-1.5">
         <span id="adj-edit-type" [class]="fieldLabel">Type</span>
         <div role="group" aria-labelledby="adj-edit-type" [class]="frame + ' grid-cols-2'">
@@ -61,7 +62,7 @@ import {
       </div>
       }
 
-      @if (isTrip()) {
+      @if (isTrip() || holdsPurchases()) {
         <div class="flex flex-col gap-1.5">
           <span id="adj-edit-open" [class]="fieldLabel">Accepting expenses</span>
           <div role="group" aria-labelledby="adj-edit-open" [class]="frame + ' grid-cols-2'">
@@ -91,8 +92,8 @@ export class AdjustmentEditOptionsComponent {
   protected readonly frame = SEGMENT_FRAME;
   protected readonly fieldLabel = FIELD_LABEL;
 
-  /** Editing an existing trip: Type and Trip are hidden. */
-  readonly editingTrip = input(false);
+  /** Editing an existing trip or grouped one-off: Type and Trip are hidden. */
+  readonly holdsPurchases = input(false);
   readonly isAddition = input.required<boolean>();
   readonly isTrip = input.required<boolean>();
   readonly isSelectable = input.required<boolean>();

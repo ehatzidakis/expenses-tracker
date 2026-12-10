@@ -1,4 +1,5 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+import { holdsPurchases } from '../../models/adjustments.model';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { normalizeDecimalInput, parseDecimalInput } from '../../utils/decimal-input';
 import { friendlyDate } from '../../utils/period-pace';
@@ -21,11 +22,13 @@ interface AdjustmentFieldsModel {
   endDate: string;
   isTrip?: boolean;
   isSelectable?: boolean;
+  isGroup?: boolean;
 }
 
 /**
- * New one-off or trip. A one-off leads with its amount like a transaction; a trip has no amount
- * of its own (its transactions add up), so it leads with its name and dates.
+ * New one-off or trip. A one-off leads with its amount like a transaction; a trip, or a one-off
+ * that holds several purchases, has no amount of its own (its transactions add up), so it leads
+ * with its name and dates.
  */
 @Component({
   selector: 'app-adjustment-fields',
@@ -33,7 +36,7 @@ interface AdjustmentFieldsModel {
   imports: [FormField, DateStepperComponent],
   host: { class: 'flex flex-col gap-5' },
   template: `
-    @if (!model().isTrip) {
+    @if (!holds()) {
       <div>
         <label for="adj-amount" class="sr-only">Amount</label>
         <div
@@ -73,6 +76,30 @@ interface AdjustmentFieldsModel {
     </div>
 
     @if (!model().isTrip) {
+      <div class="flex flex-col gap-1.5">
+        <span id="adj-group-label" [class]="fieldLabel">Holds several purchases</span>
+        <div role="group" aria-labelledby="adj-group-label" [class]="segmentFrame + ' grid-cols-2'">
+          <button
+            type="button"
+            [class]="segment(!!model().isGroup)"
+            [attr.aria-pressed]="!!model().isGroup"
+            (click)="groupChange.emit(true)"
+          >
+            Yes
+          </button>
+          <button
+            type="button"
+            [class]="segment(!model().isGroup)"
+            [attr.aria-pressed]="!model().isGroup"
+            (click)="groupChange.emit(false)"
+          >
+            No
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (!holds()) {
       <div role="group" aria-label="Type" [class]="segmentFrame + ' grid-cols-2'">
         <button
           type="button"
@@ -139,7 +166,7 @@ interface AdjustmentFieldsModel {
       }
     </div>
 
-    @if (model().isTrip) {
+    @if (holds()) {
       <div class="flex flex-col gap-1.5">
         <span id="adj-open-label" [class]="fieldLabel">Accepting expenses</span>
         <div role="group" aria-labelledby="adj-open-label" [class]="segmentFrame + ' grid-cols-2'">
@@ -177,8 +204,12 @@ export class AdjustmentFieldsComponent {
   readonly startDateField = input.required<FieldTree<string>>();
   readonly endDateField = input.required<FieldTree<string>>();
   readonly selectableChange = output<boolean>();
+  readonly groupChange = output<boolean>();
   readonly additionChange = output<boolean>();
   readonly amountChange = output<number>();
+
+  /** A trip or a grouped one-off: no amount or type, just whether it accepts expenses. */
+  readonly holds = computed(() => holdsPurchases(this.model()));
 
   endError(): string | null {
     return dateFieldError(this.endDateField());

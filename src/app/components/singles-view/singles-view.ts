@@ -11,6 +11,7 @@ import {
 import { DecimalPipe } from '@angular/common';
 import type { Adjustment } from '../../models/adjustments.model';
 import { AdjustmentCardComponent } from '../adjustment-card.component/adjustment-card.component';
+import { RecentTransactionsComponent } from '../recent-transactions/recent-transactions';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { PICKER_PANEL } from '../../utils/pill-styles';
 import { SinglesType, filterSingles, singleYears, singlesTotals } from './singles-view.util';
@@ -18,7 +19,7 @@ import { SinglesType, filterSingles, singleYears, singlesTotals } from './single
 @Component({
   selector: 'app-singles-view',
   standalone: true,
-  imports: [DecimalPipe, AdjustmentCardComponent, SensitiveDirective],
+  imports: [DecimalPipe, AdjustmentCardComponent, RecentTransactionsComponent, SensitiveDirective],
   host: {
     class: 'flex flex-col gap-5',
     '(document:click)': 'onDocumentClick($event)',
@@ -178,8 +179,27 @@ import { SinglesType, filterSingles, singleYears, singlesTotals } from './single
             <li>
               <app-adjustment-card
                 [adjustment]="adjustment"
-                (cardClick)="edit.emit(adjustment)"
+                [expandable]="!!adjustment.isGroup"
+                [expanded]="expandedId() === adjustment.id"
+                (cardClick)="onCardClick(adjustment)"
               ></app-adjustment-card>
+              @if (adjustment.isGroup && expandedId() === adjustment.id) {
+                <div data-testid="group-panel" class="flex flex-col gap-3 pb-4 pl-9">
+                  <app-recent-transactions
+                    [adjustmentId]="adjustment.id"
+                    [startExpanded]="true"
+                    heading="Purchases"
+                  />
+                  <button
+                    type="button"
+                    data-testid="edit-group"
+                    (click)="edit.emit(adjustment)"
+                    class="min-h-11 self-start rounded-xl border border-edge px-4 text-[13px] font-medium text-ink-2 hover:text-ink cursor-pointer"
+                  >
+                    Edit one-off
+                  </button>
+                </div>
+              }
             </li>
           }
         </ul>
@@ -230,11 +250,22 @@ export class SinglesViewComponent {
   protected readonly menuIdle = 'text-ink-2 hover:bg-raised-hi';
 
   readonly yearMenuOpen = signal(false);
+  /** The one grouped one-off open to show its purchases, if any. */
+  readonly expandedId = signal<string | null>(null);
 
   readonly years = computed(() => singleYears(this.adjustments()));
   readonly filtered = computed(() => filterSingles(this.adjustments(), this.type(), this.year()));
   readonly totals = computed(() => singlesTotals(this.filtered()));
   readonly absNet = computed(() => Math.abs(this.totals().net));
+
+  /** A grouped one-off opens in place to show its purchases; any other one-off opens edit. */
+  onCardClick(adjustment: Adjustment): void {
+    if (adjustment.isGroup) {
+      this.expandedId.update((id) => (id === adjustment.id ? null : adjustment.id));
+    } else {
+      this.edit.emit(adjustment);
+    }
+  }
 
   toggleType(type: SinglesType): void {
     this.type.set(this.type() === type ? null : type);

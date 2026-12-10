@@ -125,6 +125,7 @@ export class DataExportSettingComponent {
     endDate: Date;
     isTrip?: boolean;
     isSelectable?: boolean;
+    isGroup?: boolean;
   }): ExportAdjustment {
     return {
       id: adjustment.id,
@@ -135,6 +136,7 @@ export class DataExportSettingComponent {
       endDate: adjustment.endDate.toISOString().slice(0, 10),
       isTrip: adjustment.isTrip ?? false,
       isSelectable: adjustment.isSelectable ?? false,
+      isGroup: adjustment.isGroup ?? false,
     };
   }
 }
