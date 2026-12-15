@@ -381,6 +381,7 @@ Flat and solid, with no gradient or lift. Every button comes from the shared but
 
 ### Segmented switch
 - A 12px teak-edge frame with 2px of inner padding holds equal segments, each at least 44px tall with 10px corners and 13px medium labels. The active segment is a 20% ember well with an inset 1px ember ring at 60% and cream text. Idle segments are cream 3, cream on hover. Built from the shared segment styles. Used for Month / Trips / One-offs (on Budget), Transaction / Trip / One-off, Category / Month, 6M / 12M / All, Per bill / Per month, Food / Tickets / Games, the one-offs filter, the three edit options of a one-off, Balances / Incoming / History in Splitzes, and two-way choices in forms (No trip / Add to a trip, Evenly / Custom amounts, No / Yes). Segments that switch panels keep `role="tab"`. A count rides inside its segment as an 11px semibold cream figure on a round cherry-fill badge.
+- **Compact segmented switch:** the same look shrunk to sit beside a section heading: an 8px-cornered teak-edge frame with 1px of inner padding, segments 24px tall with 6px corners, 8px side padding and 11px medium labels. Used only for Recent's Added / Date sort.
 
 ### Cards / Containers (summary panel)
 - **Corner Style:** 16px.

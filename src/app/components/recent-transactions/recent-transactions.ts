@@ -13,7 +13,12 @@ import { TRIP_CATEGORY_NAMES } from '../../services/expense-state.service';
 import { TransactionListComponent } from '../transaction-list/transaction-list';
 import { EditTransactionComponent } from '../edit-transaction.component/edit-transaction.component';
 import { SheetComponent } from '../sheet/sheet';
-import { SEGMENT_BASE, SEGMENT_FRAME, SEGMENT_OFF, SEGMENT_ON } from '../../utils/pill-styles';
+import {
+  SEGMENT_BASE_SM,
+  SEGMENT_FRAME_SM,
+  SEGMENT_OFF,
+  SEGMENT_ON,
+} from '../../utils/pill-styles';
 
 @Component({
   selector: 'app-recent-transactions',
@@ -22,7 +27,7 @@ import { SEGMENT_BASE, SEGMENT_FRAME, SEGMENT_OFF, SEGMENT_ON } from '../../util
   host: { class: 'block' },
   template: `
     <section aria-labelledby="recent-heading" class="border-t border-ink/10">
-      <div class="relative flex min-h-12 items-center gap-3">
+      <div class="relative flex min-h-12 items-center gap-3 pt-1">
         <h2 id="recent-heading" class="type-wide text-[13px] font-semibold uppercase text-ink-2">
           <!-- The toggle stretches over the whole row; the sort switch sits above it. -->
           <button
@@ -49,9 +54,7 @@ import { SEGMENT_BASE, SEGMENT_FRAME, SEGMENT_OFF, SEGMENT_ON } from '../../util
             @for (option of orderOptions; track option.value) {
               <button
                 type="button"
-                [class]="
-                  segmentBase + ' px-3 ' + (order() === option.value ? segmentOn : segmentOff)
-                "
+                [class]="segmentBase + ' ' + (order() === option.value ? segmentOn : segmentOff)"
                 [attr.aria-pressed]="order() === option.value"
                 (click)="order.set(option.value)"
               >
@@ -120,8 +123,8 @@ export class RecentTransactionsComponent {
     { value: 'added', label: 'Added' },
     { value: 'date', label: 'Date' },
   ];
-  protected readonly segmentFrame = SEGMENT_FRAME;
-  protected readonly segmentBase = SEGMENT_BASE;
+  protected readonly segmentFrame = SEGMENT_FRAME_SM;
+  protected readonly segmentBase = SEGMENT_BASE_SM;
   protected readonly segmentOn = SEGMENT_ON;
   protected readonly segmentOff = SEGMENT_OFF;
   readonly tripCategories = TRIP_CATEGORY_NAMES;

@@ -81,6 +81,10 @@ export const SEGMENT_BASE =
   'min-h-11 rounded-[10px] text-[13px] font-medium transition-colors duration-150 cursor-pointer';
 export const SEGMENT_ON = 'bg-ember/20 text-ink ring-1 ring-inset ring-ember/60';
 export const SEGMENT_OFF = 'text-ink-3 hover:text-ink';
+/** Compact segmented switch for a section header (Recent's Added / Date). Pair with SEGMENT_ON / SEGMENT_OFF. */
+export const SEGMENT_FRAME_SM = 'grid rounded-lg border border-edge p-px';
+export const SEGMENT_BASE_SM =
+  'min-h-6 rounded-md px-2 text-[11px] font-medium transition-colors duration-150 cursor-pointer';
 
 /** Text field on the ground: smoked glass, teak edge, ember border on focus. Type size comes from styles.css. */
 export const FIELD =
