@@ -112,14 +112,18 @@ describe('RecentTransactionsComponent', () => {
 
   it('pages through transactions 10 at a time without refetching', async () => {
     fetchMonthTransactions.mockResolvedValue(
-      Array.from({ length: 25 }, (_, i) => ({ ...transaction, id: `tx-${i}`, description: `Item ${i}` })),
+      Array.from({ length: 25 }, (_, i) => ({
+        ...transaction,
+        id: `tx-${i}`,
+        description: `Item ${i}`,
+      })),
     );
     await create('September 2026');
 
     const loadMore = () =>
-      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
-        (button) => button.textContent?.trim() === 'Load more',
-      );
+      Array.from(
+        fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+      ).find((button) => button.textContent?.trim() === 'Load more');
 
     expect(rows()).toBe(10);
     loadMore()!.click();
@@ -139,15 +143,83 @@ describe('RecentTransactionsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('No transactions yet.');
   });
 
-  it('hides trip transactions in month mode and sorts newest first', async () => {
+  it('hides trip transactions in month mode and sorts by date when asked', async () => {
     fetchMonthTransactions.mockResolvedValue([
       { ...transaction, id: 'old', description: 'Older', date: '2026-09-01' },
       { ...transaction, id: 'trip', description: 'Trip lunch', adjustmentId: 'trip-1' },
       { ...transaction, id: 'new', description: 'Newer', date: '2026-09-28' },
     ]);
     await create('September 2026');
+    component.order.set('date');
 
     expect(component.transactions().map((item) => item.id)).toEqual(['new', 'old']);
+  });
+
+  describe('sort switch', () => {
+    // Added late but dated early, and the other way round.
+    const addedLast = {
+      ...transaction,
+      id: 'added-last',
+      description: 'Added last',
+      date: '2026-09-02',
+      createdAt: '2026-09-30T10:00:00.000Z',
+    };
+    const datedLast = {
+      ...transaction,
+      id: 'dated-last',
+      description: 'Dated last',
+      date: '2026-09-28',
+      createdAt: '2026-09-28T10:00:00.000Z',
+    };
+    const segment = (label: string) =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '[role="group"] button',
+        ) as NodeListOf<HTMLButtonElement>,
+      ).find((button) => button.textContent?.trim() === label)!;
+    const rowText = () =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll(
+          'app-transaction-list li',
+        ) as NodeListOf<HTMLElement>,
+      ).map((row) => row.textContent ?? '');
+
+    beforeEach(() => fetchMonthTransactions.mockResolvedValue([datedLast, addedLast]));
+
+    it('starts on most recently added first', async () => {
+      await create('September 2026');
+
+      expect(segment('Added').getAttribute('aria-pressed')).toBe('true');
+      expect(rowText()[0]).toContain('Added last');
+    });
+
+    it('sorts by the transaction date when Date is picked', async () => {
+      await create('September 2026');
+
+      segment('Date').click();
+      await fixture.whenStable();
+
+      expect(segment('Date').getAttribute('aria-pressed')).toBe('true');
+      expect(rowText()[0]).toContain('Dated last');
+      expect(component.expanded()).toBe(true);
+    });
+
+    it('goes back to Added when the month changes', async () => {
+      await create('September 2026');
+      segment('Date').click();
+      await fixture.whenStable();
+
+      fixture.componentRef.setInput('monthName', 'October 2026');
+      await settle(fixture);
+
+      expect(component.order()).toBe('added');
+    });
+
+    it('is hidden while the list is closed', async () => {
+      await create('September 2026', null, false);
+
+      expect(fixture.nativeElement.querySelector('[role="group"]')).toBeNull();
+    });
   });
 
   it('loads the trip list in trip mode', async () => {
@@ -164,7 +236,9 @@ describe('RecentTransactionsComponent', () => {
   it('selects a transaction for editing when its row is tapped', async () => {
     await create('September 2026');
 
-    (fixture.nativeElement.querySelector('app-transaction-list li button') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('app-transaction-list li button') as HTMLButtonElement
+    ).click();
 
     expect(component.selected()?.id).toBe('tx-1');
   });

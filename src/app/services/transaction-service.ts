@@ -67,6 +67,15 @@ export function compareNewestFirst(a: Transaction, b: Transaction): number {
   return dateDifference || timestampOf(b.createdAt) - timestampOf(a.createdAt);
 }
 
+/** Sort comparator: most recently added first, then newest date. */
+export function compareNewestAddedFirst(a: Transaction, b: Transaction): number {
+  const addedDifference = timestampOf(b.createdAt) - timestampOf(a.createdAt);
+  return addedDifference || new Date(b.date).getTime() - new Date(a.date).getTime();
+}
+
+/** How a transaction list is ordered: by when it was added, or by its own date. */
+export type TransactionOrder = 'added' | 'date';
+
 // Kiosk users add pending items from other devices without bumping the sync marker,
 // so the pending list goes stale sooner than the rest.
 export const PENDING_STALE_TIME = 1000 * 60 * 5;
