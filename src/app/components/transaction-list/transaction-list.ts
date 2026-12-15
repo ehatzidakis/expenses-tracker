@@ -2,7 +2,11 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { PEOPLE } from '../../models/splitz.model';
 import { Transaction } from '../../models/transaction.model';
-import { compareNewestFirst } from '../../services/transaction-service';
+import {
+  TransactionOrder,
+  compareNewestAddedFirst,
+  compareNewestFirst,
+} from '../../services/transaction-service';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { categoryLabel } from '../../utils/period-pace';
 import { BUTTON_SECONDARY } from '../../utils/pill-styles';
@@ -28,7 +32,9 @@ const PAGE_SIZE = 10;
     } @else if (error()) {
       <div role="alert" class="flex items-center justify-between gap-3 py-3">
         <p class="text-[13px] text-cherry">Couldn't load these transactions.</p>
-        <button type="button" [class]="secondary + ' shrink-0'" (click)="retry.emit()">Try again</button>
+        <button type="button" [class]="secondary + ' shrink-0'" (click)="retry.emit()">
+          Try again
+        </button>
       </div>
     } @else if (!sorted().length) {
       <p class="py-3 text-[13px] text-ink-3">No transactions found.</p>
@@ -110,6 +116,8 @@ export class TransactionListComponent {
   readonly error = input(false);
   /** Show the category on each row (for mixed lists like Recent). */
   readonly showCategory = input(false);
+  /** Newest date first by default; Recent can switch to most recently added. */
+  readonly order = input<TransactionOrder>('date');
 
   readonly selectTransaction = output<Transaction>();
   /** Asked to load again after an error. */
@@ -118,7 +126,11 @@ export class TransactionListComponent {
 
   private readonly visibleCount = signal(PAGE_SIZE);
 
-  readonly sorted = computed(() => [...this.transactions()].sort(compareNewestFirst));
+  readonly sorted = computed(() =>
+    [...this.transactions()].sort(
+      this.order() === 'added' ? compareNewestAddedFirst : compareNewestFirst,
+    ),
+  );
   readonly visible = computed(() => this.sorted().slice(0, this.visibleCount()));
   readonly hasMore = computed(() => this.visibleCount() < this.sorted().length);
 
