@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 
-export type KioskTab = 'new' | 'requests';
+export type KioskTab = 'new' | 'requests' | 'splits';
 
 /** Bottom tab bar for kiosk mode. Docked smoked glass, like the admin's TabBarComponent. */
 @Component({
@@ -39,6 +39,10 @@ export type KioskTab = 'new' | 'requests';
             @if (tab.id === 'new') {
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
+            } @else if (tab.id === 'splits') {
+              <circle cx="6" cy="6" r="3" />
+              <circle cx="6" cy="18" r="3" />
+              <path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" />
             } @else {
               <path d="M22 12h-6l-2 3h-4l-2-3H2" />
               <path
@@ -68,5 +72,6 @@ export class KioskTabBarComponent {
   readonly tabs: { id: KioskTab; label: string }[] = [
     { id: 'new', label: 'New' },
     { id: 'requests', label: 'Requests' },
+    { id: 'splits', label: 'Splits' },
   ];
 }

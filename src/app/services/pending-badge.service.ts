@@ -80,17 +80,19 @@ export class PendingBadgeService {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void this.refresh();
     });
-    this.swPush?.messages.subscribe(() => void this.refresh());
+    // A push always reloads: Angular's worker tells the app about it before push-sw.js has
+    // marked the list as out of date.
+    this.swPush?.messages.subscribe(() => void this.refresh(true));
 
     void this.refresh();
   }
 
-  private async refresh(): Promise<void> {
+  private async refresh(force = false): Promise<void> {
     const source = this.source;
     if (!source) return;
 
     try {
-      if ((await readState()).dirty) {
+      if (force || (await readState()).dirty) {
         await this.queryClient.invalidateQueries({ queryKey: [source.queryKey] });
       }
       const items = await this.queryClient.fetchQuery({

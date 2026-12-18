@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { SplitzService } from '../../services/splitz.service';
-import { PEOPLE } from '../../models/splitz.model';
+import { KIOSK_PERSON_ID } from '../../models/splitz.model';
 
 @Component({
   selector: 'app-kiosk-balance',
@@ -27,11 +27,10 @@ export class KioskBalanceComponent {
   private readonly splitTransactionsQuery = this.splitzService.getSplitTransactionsQuery();
 
   readonly netBalance = computed(() => {
-    const stavi = PEOPLE.find((person) => person.name === 'Stavi') ?? PEOPLE[0];
     const summaries = this.splitzService.computePersonSummaries(
       this.splitTransactionsQuery.data() ?? [],
     );
-    const summary = summaries.find((entry) => entry.person.id === stavi.id);
+    const summary = summaries.find((entry) => entry.person.id === KIOSK_PERSON_ID);
     return -(summary?.netWithMe ?? 0);
   });
 }

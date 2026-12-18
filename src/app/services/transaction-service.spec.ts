@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
 import { BudgetSettingsService } from './budget-settings.service';
 import { SyncMarkerService } from './sync-marker.service';
-import { kioskAnswerFields, splitUpdateFields, TransactionService } from './transaction-service';
+import {
+  kioskAnswerFields,
+  selectKioskSubmissions,
+  splitUpdateFields,
+  TransactionService,
+  type PendingTransaction,
+} from './transaction-service';
 
 type CommitInternals = { commitPendingTransaction: (id: string) => Promise<void> };
 
@@ -206,5 +212,50 @@ describe('kioskAnswerFields', () => {
       comment: 'receipt in bag',
     });
     expect(clear).not.toContain('comment');
+  });
+});
+
+describe('selectKioskSubmissions', () => {
+  const pending = (overrides: Partial<PendingTransaction>): PendingTransaction => ({
+    id: 'p1',
+    date: '2026-12-01',
+    description: 'Groceries',
+    category: 'Supermarket',
+    amount: 10,
+    createdAt: '2026-12-01T09:00:00.000Z',
+    sourceRole: 'kiosk',
+    status: 'pending',
+    ...overrides,
+  });
+
+  it('keeps what the kiosk sent, answered requests included, newest date first', () => {
+    const items = [
+      pending({ id: 'november', date: '2026-11-20' }),
+      pending({ id: 'admin', sourceRole: 'admin' }),
+      pending({ id: 'answered', date: '2026-12-03', requestStatus: 'answered' }),
+    ];
+
+    expect(selectKioskSubmissions(items).map((item) => item.id)).toEqual(['answered', 'november']);
+    expect(items.map((item) => item.id)).toEqual(['november', 'admin', 'answered']);
+  });
+
+  it('puts the one sent last first when the dates match', () => {
+    const items = [
+      pending({ id: 'b-morning', createdAt: '2026-12-01T08:00:00.000Z' }),
+      pending({ id: 'a-evening', createdAt: '2026-12-01T20:00:00.000Z' }),
+      // Created by the admin days earlier, but sent back by the kiosk at noon.
+      pending({
+        id: 'c-noon',
+        createdAt: '2026-11-28T08:00:00.000Z',
+        respondedAt: '2026-12-01T12:00:00.000Z',
+        requestStatus: 'answered',
+      }),
+    ];
+
+    expect(selectKioskSubmissions(items).map((item) => item.id)).toEqual([
+      'a-evening',
+      'c-noon',
+      'b-morning',
+    ]);
   });
 });

@@ -1,6 +1,7 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, effect, inject, input, output, untracked } from '@angular/core';
 import { AppTab } from '../../services/expense-state.service';
 import { PrivacyService } from '../../services/privacy.service';
+import { TransactionService } from '../../services/transaction-service';
 import { injectPendingAttention } from '../splitzes-modal.component/pending-attention';
 
 interface TabDef {
@@ -99,6 +100,7 @@ export class TabBarComponent {
   protected readonly privacy = inject(PrivacyService);
   /** Items waiting under Splitz › Incoming. */
   readonly attention = injectPendingAttention();
+  private readonly pendingQuery = inject(TransactionService).getPendingTransactionsQuery();
 
   readonly tabs: TabDef[] = [
     { id: 'monthly', label: 'Budget' },
@@ -107,6 +109,18 @@ export class TabBarComponent {
     { id: 'splitz', label: 'Splitz' },
     { id: 'settings', label: 'Settings' },
   ];
+
+  constructor() {
+    // The kiosk adds items from another phone, so every tab change checks for new ones.
+    let previous: AppTab | null = null;
+    effect(() => {
+      const tab = this.activeTab();
+      if (previous !== null && tab !== previous) {
+        untracked(() => void this.pendingQuery.refetch({ cancelRefetch: false }));
+      }
+      previous = tab;
+    });
+  }
 
   /** The visible label, plus the count or stealth state the icon shows. */
   ariaLabel(tab: TabDef): string {

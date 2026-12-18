@@ -5,16 +5,18 @@ import { openTabFromNotifications } from '../../utils/notification-tab';
 import { CreateTransactionComponent } from '../create-transaction.component/create-transaction.component';
 import { NotificationSettingComponent } from '../settings-modal.component/notification-setting.component';
 import { KioskRequestsComponent } from './kiosk-requests.component';
+import { KioskSplitsComponent } from './kiosk-splits.component';
 import { KioskTab, KioskTabBarComponent } from './kiosk-tab-bar.component';
 import { SheetComponent } from '../sheet/sheet';
 
-/** Everything the kiosk user sees: header, the New/Requests tabs, and notification settings. */
+/** Everything the kiosk user sees: header, the New/Requests/Splits tabs, and notification settings. */
 @Component({
   selector: 'app-kiosk-shell',
   standalone: true,
   imports: [SheetComponent, 
     CreateTransactionComponent,
     KioskRequestsComponent,
+    KioskSplitsComponent,
     KioskTabBarComponent,
     NotificationSettingComponent,
   ],
@@ -61,10 +63,16 @@ import { SheetComponent } from '../sheet/sheet';
         </div>
       </header>
 
-      @if (activeTab() === 'new') {
-        <app-create-transaction />
-      } @else {
-        <app-kiosk-requests />
+      @switch (activeTab()) {
+        @case ('new') {
+          <app-create-transaction />
+        }
+        @case ('requests') {
+          <app-kiosk-requests />
+        }
+        @case ('splits') {
+          <app-kiosk-splits />
+        }
       }
     </main>
 

@@ -9,6 +9,9 @@ export const PEOPLE: Person[] = [
   { id: 2, name: 'Alex' },
 ];
 
+/** The kiosk login is always Stavi's. */
+export const KIOSK_PERSON_ID = (PEOPLE.find((person) => person.name === 'Stavi') ?? PEOPLE[0]).id;
+
 /** A single debt derived from an enriched split transaction. */
 export interface DebtEntry {
   transactionId: string;

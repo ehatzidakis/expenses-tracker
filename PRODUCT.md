@@ -9,7 +9,7 @@ web
 ## Users
 
 - **Primary: the owner (admin role).** One person tracking their own household spending. They log expenses, watch the month against category budgets and their wage, review what others submitted, and settle shared costs.
-- **Secondary: one kiosk user (Stavi).** Uses a reduced kiosk shell (`src/app/components/kiosk-shell/`) to submit shared expenses into the pending queue, see their balance, and answer requests the admin sends them.
+- **Secondary: one kiosk user (Stavi).** Uses a reduced kiosk shell (`src/app/components/kiosk-shell/`) to submit shared expenses into the pending queue, see their balance, see what is still pending and their splits by month, and answer requests the admin sends them.
 - **Split contacts without accounts.** Harry and Alex (and Stavi) appear in `PEOPLE` (`src/app/models/splitz.model.ts`) as people costs can be split with. They never open the app.
 
 The current setup is the owner plus one kiosk user. Whether more admins or kiosk users will ever be added is undecided (see `docs/backlog.md`, "Decisions needed").

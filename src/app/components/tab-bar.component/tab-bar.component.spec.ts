@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, injectQuery, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 
 import { TabBarComponent } from './tab-bar.component';
@@ -30,6 +31,7 @@ const pending = (over: Partial<PendingTransaction>): PendingTransaction =>
 describe('TabBarComponent', () => {
   let component: TabBarComponent;
   let fixture: ComponentFixture<TabBarComponent>;
+  let fetchPending: ReturnType<typeof vi.fn<() => Promise<PendingTransaction[]>>>;
 
   beforeEach(async () => {
     const items = [
@@ -39,6 +41,8 @@ describe('TabBarComponent', () => {
       pending({ amount: 20, sourceRole: 'admin', requestStatus: 'awaiting-kiosk' }),
     ];
 
+    fetchPending = vi.fn(async () => items);
+
     await TestBed.configureTestingModule({
       imports: [TabBarComponent],
       providers: [
@@ -47,7 +51,7 @@ describe('TabBarComponent', () => {
           provide: TransactionService,
           useValue: {
             getPendingTransactionsQuery: () =>
-              injectQuery(() => ({ queryKey: ['pendingTransactions'], queryFn: async () => items })),
+              injectQuery(() => ({ queryKey: ['pendingTransactions'], queryFn: () => fetchPending() })),
           },
         },
         {
@@ -78,5 +82,17 @@ describe('TabBarComponent', () => {
     );
     expect(splitz?.getAttribute('aria-label')).toBe('Splitz, 2 waiting for review');
     expect(splitz?.textContent).toContain('2');
+  });
+
+  it('reloads the incoming items on every tab change, and only then', async () => {
+    expect(fetchPending).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('activeTab', 'overview');
+    await settle(fixture);
+    expect(fetchPending).toHaveBeenCalledTimes(2);
+
+    fixture.componentRef.setInput('activeTab', 'splitz');
+    await settle(fixture);
+    expect(fetchPending).toHaveBeenCalledTimes(3);
   });
 });

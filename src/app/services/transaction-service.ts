@@ -239,6 +239,20 @@ export function comparePendingTransactionsByDate(
   return leftTime - rightTime || left.id.localeCompare(right.id);
 }
 
+/**
+ * What the kiosk sent that is still waiting for the admin: newest date first, then the one sent
+ * last. Includes requests the kiosk filled in and sent back.
+ */
+export function selectKioskSubmissions(items: readonly PendingTransaction[]): PendingTransaction[] {
+  return items
+    .filter((item) => item.sourceRole === 'kiosk')
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        timestampOf(b.respondedAt ?? b.createdAt) - timestampOf(a.respondedAt ?? a.createdAt),
+    );
+}
+
 export const DEFAULT_PENDING_SPLIT_PAID_BY = 1 as const;
 export const DEFAULT_PENDING_SPLIT_WITH = [1] as const;
 
@@ -561,8 +575,10 @@ export class TransactionService {
     return tx;
   }
 
-  getPendingTransactionsQuery() {
+  /** `refetchInterval` (ms) keeps checking while the caller is on screen and the app is in front. */
+  getPendingTransactionsQuery(options: { refetchInterval?: number } = {}) {
     return injectQuery(() => ({
+      ...options,
       queryKey: ['pendingTransactions'],
       staleTime: PENDING_STALE_TIME,
       queryFn: () => this.fetchPendingTransactions(),
@@ -588,6 +604,27 @@ export class TransactionService {
       query(collection(db, 'adjustments-temp'), where('requestStatus', '==', 'awaiting-kiosk')),
     );
     return snapshot.docs.map((docSnap) => toPendingTransaction(docSnap));
+  }
+
+  /** Kiosk only: what this user submitted that the admin hasn't accepted or declined yet. */
+  getKioskSubmissionsQuery() {
+    return injectQuery(() => ({
+      queryKey: ['kioskSubmissions'],
+      // The admin accepts and declines on another device, so check again whenever it is shown.
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      queryFn: () => this.fetchKioskSubmissions(),
+    }));
+  }
+
+  async fetchKioskSubmissions(): Promise<PendingTransaction[]> {
+    const uid = this.authService.user()?.uid;
+    if (!uid) throw new Error('You are signed out. Please sign in again.');
+
+    const snapshot = await getDocs(
+      query(collection(db, 'adjustments-temp'), where('createdByUid', '==', uid)),
+    );
+    return selectKioskSubmissions(snapshot.docs.map((docSnap) => toPendingTransaction(docSnap)));
   }
 
   /** Admin: sends a transaction to the kiosk to fill in. The amount may be 0. */

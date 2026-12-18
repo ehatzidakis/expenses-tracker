@@ -82,6 +82,15 @@ describe('KioskRequestEditorComponent', () => {
     expect(done).toHaveBeenCalledWith('Sent back for approval');
   });
 
+  it('refreshes the submissions, since a sent-back request is now one of them', async () => {
+    const invalidate = vi.spyOn(TestBed.inject(QueryClient), 'invalidateQueries');
+    const { editor } = setup(request({ amount: 10, totalAmount: 10 }));
+
+    await editor.onSend();
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['kioskSubmissions'] });
+  });
+
   it('shows the cancelled message when the admin already removed the request', async () => {
     transactionService.answerKioskRequest.mockRejectedValue(
       new Error('This request was cancelled.'),

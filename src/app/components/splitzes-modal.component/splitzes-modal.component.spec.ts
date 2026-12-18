@@ -21,10 +21,13 @@ function pendingTransaction(id: string): PendingTransaction {
   };
 }
 
+const refetchPending = vi.fn(async () => ({ isError: false }));
+
 async function setup(
   isAdmin: boolean,
   pending: PendingTransaction[] = [],
 ): Promise<ComponentFixture<SplitzesPageComponent>> {
+  refetchPending.mockClear();
   await TestBed.configureTestingModule({
     imports: [SplitzesPageComponent],
     providers: [
@@ -37,7 +40,7 @@ async function setup(
             data: signal(pending),
             isPending: () => false,
             isError: () => false,
-            refetch: vi.fn(),
+            refetch: refetchPending,
           }),
           acceptPendingTransaction: vi.fn(),
           declinePendingTransaction: vi.fn(),
@@ -109,6 +112,22 @@ describe('SplitzesPageComponent', () => {
       ?.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.pending-row')).toHaveLength(1);
+  });
+
+  it('reloads the incoming items on every switch between its tabs', async () => {
+    const fixture = await setup(true);
+    expect(refetchPending).not.toHaveBeenCalled();
+
+    clickTab(fixture, 'Incoming');
+    expect(refetchPending).toHaveBeenCalledTimes(1);
+    clickTab(fixture, 'History');
+    expect(refetchPending).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not load the incoming items for non-admins', async () => {
+    const fixture = await setup(false);
+    clickTab(fixture, 'History');
+    expect(refetchPending).not.toHaveBeenCalled();
   });
 
   it('switches tab content', async () => {

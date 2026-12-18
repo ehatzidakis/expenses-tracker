@@ -475,6 +475,9 @@ Under the "Splitzes" title and a 13px cream-2 line sit the Balances / Incoming /
 ### Kiosk requests
 Requests are hairline rows at least 56px tall: a 14px description over a 12px cream-3 meta line (an attached comment in italic cream 2), and on the right the amount or, while it is missing, "Add amount" in 13px semibold ember ink, then a chevron. A request opens in the shared edit form. Declining replaces the form's own actions with a decline area under a hairline (a reason field, then Cancel and a destructive "Send reason"), so only one set of actions shows at a time.
 
+### Kiosk splits
+The kiosk's Splits tab has a Pending / All splits segmented switch. Pending's count is a plain cream-3 number, never the cherry badge, because nothing there needs doing. Pending items are hairline rows at least 56px tall: a 14px description over a 12px cream-3 meta line (a comment in italic cream 2), and the 14px amount. All splits is a ledger of months with one open at a time. A month's header has a 15px semibold name and total, a 12px cream-3 line with the number of splits and "your share €X", then a 13px status: "You are owed €X" in avocado ink, "You owe €X" in cream, "Evens out, not settled yet" in cream 2, or "All settled" in cream 3 ("Settled with Eftihis" when only a share with someone else is open). A 14px chevron turns over when it opens. Its splits are indented 12px, with the full bill on the right over what is still owed in 12px cream 2, or "Settled" in avocado ink. The tapped header stays in place when the month above it closes.
+
 ### Update toast
 A small notice on raised glass with 12px corners, a 10% cream border, 12px medium cream text and the toast shadow.
 
