@@ -9,7 +9,7 @@ import { KioskSplitsComponent } from './kiosk-splits.component';
 import { KioskTab, KioskTabBarComponent } from './kiosk-tab-bar.component';
 import { SheetComponent } from '../sheet/sheet';
 
-/** Everything the kiosk user sees: header, the New/Requests/Splits tabs, and notification settings. */
+/** Everything the kiosk user sees: header, the New/Requests/Splitz tabs, and notification settings. */
 @Component({
   selector: 'app-kiosk-shell',
   standalone: true,

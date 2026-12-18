@@ -7,6 +7,7 @@ import {
   compareNewestAddedFirst,
   compareNewestFirst,
 } from '../../services/transaction-service';
+import { computeSplitDebtEntries } from '../../services/splitz.service';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { categoryLabel } from '../../utils/period-pace';
 import { BUTTON_SECONDARY } from '../../utils/pill-styles';
@@ -73,7 +74,7 @@ const PAGE_SIZE = 10;
                     · {{ label(tx.category) }}
                   }
                   @if (tx.subCategory) {
-                    · {{ tx.subCategory }}
+                    · {{ label(tx.subCategory) }}
                   }
                   @if (splitNote(tx); as note) {
                     · {{ note }}
@@ -138,22 +139,30 @@ export class TransactionListComponent {
     this.visibleCount.update((count) => count + PAGE_SIZE);
   }
 
-  label(category: string): string {
-    return categoryLabel(category);
+  /** A category or subcategory as shown: 'newRelease' reads "New release". */
+  label(name: string): string {
+    return categoryLabel(name);
   }
 
-  /** Who paid, or how many have settled when I paid. */
+  /**
+   * Who paid, and whether everything between me and the others is settled. What others owe each
+   * other is left out: Settle up can't settle it, so it would never read "Settled".
+   */
   splitNote(tx: Transaction): string | null {
     if (!tx.isSplit) return null;
-    if (tx.paidBy !== undefined && tx.paidBy !== 'me') {
-      return `paid by ${this.personName(tx.paidBy)}`;
-    }
-    const people = tx.splitBy?.length ?? 0;
-    const settled = tx.splitPaidPersonIds?.length ?? 0;
-    return people ? `${settled}/${people} settled` : null;
+    const paidBy = tx.paidBy ?? 'me';
+    const debts = computeSplitDebtEntries({ ...tx, paidBy });
+    if (!debts.length) return null;
+
+    const open = debts.some(
+      (debt) =>
+        !debt.paid && debt.amount > 0 && (debt.debtorId === 'me' || debt.creditorId === 'me'),
+    );
+    return `${this.personName(paidBy)} · ${open ? 'Not settled' : 'Settled'}`;
   }
 
-  private personName(id: number): string {
+  private personName(id: 'me' | number): string {
+    if (id === 'me') return 'Me';
     return PEOPLE.find((person) => person.id === id)?.name ?? `Person ${id}`;
   }
 }
