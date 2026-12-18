@@ -49,7 +49,7 @@ describe('TransactionListComponent', () => {
   it('shows subcategory, comment and split details on the card', async () => {
     await render([
       tx(5, {
-        subCategory: 'Restaurant',
+        subCategory: 'movies',
         comment: 'Team dinner',
         isSplit: true,
         paidBy: 1,
@@ -58,10 +58,45 @@ describe('TransactionListComponent', () => {
       }),
     ]);
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Restaurant');
+    expect(text).toContain('· Movies');
     expect(text).toContain('“Team dinner”');
-    expect(text).toContain('paid by');
+    expect(text).toContain('Stavi · Not settled');
     expect(text).toContain('of €20.00');
+  });
+
+  it('spells out a subcategory stored as one word', async () => {
+    await render([tx(5, { subCategory: 'newRelease' })]);
+    expect(fixture.nativeElement.textContent).toContain('· New release');
+  });
+
+  describe('split line', () => {
+    const line = (extra: Partial<Transaction>) =>
+      fixture.componentInstance.splitNote(
+        tx(5, { isSplit: true, paidBy: 'me', splitBy: [1], totalAmount: 20, ...extra }),
+      );
+
+    it('names who paid and says whether it is settled', () => {
+      expect(line({})).toBe('Me · Not settled');
+      expect(line({ splitPaidPersonIds: [1] })).toBe('Me · Settled');
+      expect(line({ paidBy: 1 })).toBe('Stavi · Not settled');
+      expect(line({ paidBy: 1, splitPaidPersonIds: [0] })).toBe('Stavi · Settled');
+    });
+
+    it('is settled only once everyone who owes me has paid', () => {
+      const shared = { splitBy: [1, 3], totalAmount: 30 };
+      expect(line({ ...shared, splitPaidPersonIds: [1] })).toBe('Me · Not settled');
+      expect(line({ ...shared, splitPaidPersonIds: [1, 3] })).toBe('Me · Settled');
+    });
+
+    it('ignores what others owe each other, which can never be settled here', () => {
+      expect(
+        line({ paidBy: 1, splitBy: [1, 3], totalAmount: 30, splitPaidPersonIds: [0] }),
+      ).toBe('Stavi · Settled');
+    });
+
+    it('is left out for a transaction that is not split', () => {
+      expect(line({ isSplit: false })).toBeNull();
+    });
   });
 
   it('reveals 10 more with Load more', async () => {
