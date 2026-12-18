@@ -7,6 +7,9 @@ import {
 import { PendingReviewComponent } from './pending-review.component';
 import { PendingTransactionListComponent } from './pending-transaction-list.component';
 
+/** How often Incoming looks for new items while it is open. */
+const INCOMING_REFRESH_MS = 30_000;
+
 @Component({
   selector: 'app-splitz-incoming',
   standalone: true,
@@ -24,7 +27,7 @@ import { PendingTransactionListComponent } from './pending-transaction-list.comp
       <app-pending-transaction-list
         [items]="items()"
         [loading]="pendingQuery.isPending()"
-        [error]="pendingQuery.isError()"
+        [error]="showError()"
         [refreshing]="refreshing()"
         (select)="selected.set($event)"
         (refresh)="refresh()"
@@ -34,11 +37,19 @@ import { PendingTransactionListComponent } from './pending-transaction-list.comp
 })
 export class SplitzIncomingComponent {
   private readonly transactionService = inject(TransactionService);
-  readonly pendingQuery = this.transactionService.getPendingTransactionsQuery();
+  readonly pendingQuery = this.transactionService.getPendingTransactionsQuery({
+    refetchInterval: INCOMING_REFRESH_MS,
+  });
 
   /** A snapshot, so a background refetch can't overwrite edits in progress. */
   readonly selected = signal<PendingTransaction | null>(null);
   readonly refreshing = signal(false);
+  private readonly refreshFailed = signal(false);
+
+  /** A failed background check keeps the list; only a failed Refresh, or no list at all, says so. */
+  readonly showError = computed(
+    () => this.pendingQuery.isError() && (this.refreshFailed() || !this.pendingQuery.data()),
+  );
 
   readonly items = computed(() =>
     [...(this.pendingQuery.data() ?? [])].sort(comparePendingTransactionsByDate),
@@ -47,8 +58,9 @@ export class SplitzIncomingComponent {
   async refresh(): Promise<void> {
     if (this.refreshing()) return;
     this.refreshing.set(true);
+    this.refreshFailed.set(false);
     try {
-      await this.pendingQuery.refetch();
+      this.refreshFailed.set((await this.pendingQuery.refetch()).isError);
     } finally {
       this.refreshing.set(false);
     }

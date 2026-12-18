@@ -575,8 +575,10 @@ export class TransactionService {
     return tx;
   }
 
-  getPendingTransactionsQuery() {
+  /** `refetchInterval` (ms) keeps checking while the caller is on screen and the app is in front. */
+  getPendingTransactionsQuery(options: { refetchInterval?: number } = {}) {
     return injectQuery(() => ({
+      ...options,
       queryKey: ['pendingTransactions'],
       staleTime: PENDING_STALE_TIME,
       queryFn: () => this.fetchPendingTransactions(),

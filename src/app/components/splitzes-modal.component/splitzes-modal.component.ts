@@ -61,6 +61,10 @@ export class SplitzesPageComponent {
   readonly activeTab = signal<SplitzesTab>(inject(SplitzesLauncher).take());
 
   selectTab(tab: SplitzesTab): void {
+    // The kiosk adds items from another phone, so every switch checks for new ones.
+    if (this.isAdmin() && tab !== this.activeTab()) {
+      void this.pendingQuery.refetch({ cancelRefetch: false });
+    }
     this.activeTab.set(tab);
   }
 }
