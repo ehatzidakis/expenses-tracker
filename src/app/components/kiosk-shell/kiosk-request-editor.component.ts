@@ -202,6 +202,7 @@ export class KioskRequestEditorComponent {
       await this.transactionService.answerKioskRequest(this.request().id, result.payload);
       // Not awaited: the answer is saved, and the notification shouldn't slow it down.
       void this.pushNotifications.notifyNewPending(result.payload);
+      void this.queryClient.invalidateQueries({ queryKey: ['kioskSubmissions'] });
       await this.queryClient.invalidateQueries({ queryKey: ['kioskRequests'] });
       this.done.emit('Sent back for approval');
     } catch (error) {

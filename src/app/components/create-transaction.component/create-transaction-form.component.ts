@@ -720,6 +720,7 @@ export class CreateTransactionFormComponent {
       // Not awaited: the save is done, and the notification shouldn't slow down or fail it.
       void this.pushNotifications.notifyNewPending(result.payload);
 
+      void this.queryClient.invalidateQueries({ queryKey: ['kioskSubmissions'] });
       await this.queryClient.invalidateQueries({ queryKey: ['pendingTransactions'] });
 
       this.transactionModel.set(this.freshModel());

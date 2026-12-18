@@ -24,6 +24,18 @@ describe('KioskTabBarComponent', () => {
     expect(emitted).toHaveBeenCalledWith('requests');
   });
 
+  it('offers New, Requests and Splits, in that order', () => {
+    const fixture = render(0);
+    const emitted = vi.fn();
+    fixture.componentInstance.tabChange.subscribe(emitted);
+
+    const tabs = [...fixture.nativeElement.querySelectorAll('[role="tab"]')] as HTMLElement[];
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['New', 'Requests', 'Splits']);
+
+    tabs[2].click();
+    expect(emitted).toHaveBeenCalledWith('splits');
+  });
+
   it('shows a count bubble only when requests are waiting', () => {
     expect(render(0).nativeElement.textContent).not.toContain('2');
     expect(
