@@ -57,6 +57,21 @@ function formatDateForInput(dateVal: Date | string): string {
         <span class="min-w-0">
           <span class="flex items-center gap-1.5">
             <span class="truncate text-[15px] font-medium text-ink">{{ adjustment().title }}</span>
+            @if (expandable()) {
+              <svg
+                class="size-4 shrink-0 text-ink-3 transition-transform duration-200"
+                [class.rotate-180]="expanded()"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                />
+              </svg>
+            }
             @if (holds()) {
               <span
                 class="shrink-0 rounded-md border px-1.5 py-px text-[11px] font-medium"
@@ -87,21 +102,6 @@ function formatDateForInput(dateVal: Date | string): string {
       >
         {{ isAddition() ? '+' : '-' }}€{{ adjustment().amount | number: '1.2-2' }}
       </span>
-      @if (expandable()) {
-        <svg
-          class="-ml-1 size-4 shrink-0 text-ink-3 transition-transform duration-200"
-          [class.rotate-180]="expanded()"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            fill-rule="evenodd"
-            clip-rule="evenodd"
-            d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-          />
-        </svg>
-      }
     </button>
   `,
 })
