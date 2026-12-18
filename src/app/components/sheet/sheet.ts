@@ -30,6 +30,7 @@ import { Component, ElementRef, afterNextRender, input, output, viewChild } from
   template: `
     <dialog
       #dialog
+      tabindex="-1"
       class="mx-auto mb-0 mt-auto w-full max-w-lg max-h-[92dvh] bg-transparent p-0 text-ink outline-none"
       [attr.aria-label]="label()"
       (cancel)="$event.preventDefault(); closed.emit()"
@@ -69,6 +70,8 @@ export class SheetComponent {
     afterNextRender(() => {
       const dialog = this.dialog().nativeElement;
       if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+      // showModal focuses the Close button, which iOS then draws a focus ring around.
+      dialog.focus();
     });
   }
 
