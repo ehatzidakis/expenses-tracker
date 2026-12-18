@@ -24,13 +24,13 @@ describe('KioskTabBarComponent', () => {
     expect(emitted).toHaveBeenCalledWith('requests');
   });
 
-  it('offers New, Requests and Splits, in that order', () => {
+  it('offers New, Requests and Splitz, in that order', () => {
     const fixture = render(0);
     const emitted = vi.fn();
     fixture.componentInstance.tabChange.subscribe(emitted);
 
     const tabs = [...fixture.nativeElement.querySelectorAll('[role="tab"]')] as HTMLElement[];
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['New', 'Requests', 'Splits']);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['New', 'Requests', 'Splitz']);
 
     tabs[2].click();
     expect(emitted).toHaveBeenCalledWith('splits');

@@ -100,8 +100,8 @@ describe('KioskSplitsComponent', () => {
       .filter((button) => button.getAttribute('aria-expanded') === 'true')
       .map((button) => button.textContent?.match(/[A-Z][a-z]+ \d{4}/)?.[0]);
 
-  function showAllSplits(): void {
-    tab('All splits').click();
+  function showPending(): void {
+    tab('Pending').click();
     fixture.detectChanges();
   }
 
@@ -110,9 +110,20 @@ describe('KioskSplitsComponent', () => {
     fixture.detectChanges();
   }
 
-  it('opens on Pending with the waiting items and their count', () => {
+  it('opens on All splits, the first view, with the pending count beside it', () => {
+    const tabs = [...root.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((button) => button.textContent?.trim().replace(/\s+/g, ' '))).toEqual([
+      'All splits',
+      'Pending 2',
+    ]);
+    expect(tab('All splits').getAttribute('aria-selected')).toBe('true');
+    expect(root.textContent).toContain('Dinner');
+    expect(root.textContent).not.toContain('Pizza');
+  });
+
+  it('lists the waiting items under Pending', () => {
+    showPending();
     expect(tab('Pending').getAttribute('aria-selected')).toBe('true');
-    expect(tab('Pending').textContent).toContain('2');
     expect(root.textContent).toContain('Pizza');
     expect(root.textContent).toContain('"with Alex"');
     expect(root.textContent).toContain('€64.20');
@@ -121,7 +132,7 @@ describe('KioskSplitsComponent', () => {
 
   it('says so when nothing is waiting, without a count', () => {
     submissions.data.set([]);
-    fixture.detectChanges();
+    showPending();
     expect(root.textContent).toContain('Nothing waiting.');
     expect(tab('Pending').textContent?.trim()).toBe('Pending');
   });
@@ -140,7 +151,6 @@ describe('KioskSplitsComponent', () => {
   });
 
   it('starts with only the current month open', () => {
-    showAllSplits();
     expect(headers()).toHaveLength(3);
     expect(openMonths()).toEqual(['December 2026']);
     expect(root.textContent).toContain('Dinner');
@@ -148,7 +158,6 @@ describe('KioskSplitsComponent', () => {
   });
 
   it('closes the open month when another opens', () => {
-    showAllSplits();
     tap('November 2026');
     expect(openMonths()).toEqual(['November 2026']);
     expect(root.textContent).toContain('Power');
@@ -156,13 +165,11 @@ describe('KioskSplitsComponent', () => {
   });
 
   it('closes the open month when it is tapped again', () => {
-    showAllSplits();
     tap('December 2026');
     expect(openMonths()).toEqual([]);
   });
 
   it('sums each month up in its header', () => {
-    showAllSplits();
     const december = header('December 2026').textContent;
     expect(december).toContain('€20.00');
     expect(december).toContain('1 split');
@@ -174,14 +181,13 @@ describe('KioskSplitsComponent', () => {
 
   it('shows the current month even without splits', () => {
     splits.data.set([]);
-    showAllSplits();
+    fixture.detectChanges();
     expect(root.textContent).toContain('December 2026');
     expect(root.textContent).toContain('No splits yet');
   });
 
   it('keeps the tapped header in place when the month above it closes', () => {
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
-    showAllSplits();
     vi.spyOn(header('October 2026'), 'getBoundingClientRect')
       .mockReturnValueOnce({ top: 500 } as DOMRect)
       .mockReturnValueOnce({ top: 180 } as DOMRect);
@@ -194,7 +200,7 @@ describe('KioskSplitsComponent', () => {
   it('shows the pending error and can retry, while All splits still works', () => {
     submissions.data.set(undefined);
     submissions.isError.set(true);
-    fixture.detectChanges();
+    showPending();
 
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load");
     [...root.querySelectorAll('button')]
@@ -202,7 +208,8 @@ describe('KioskSplitsComponent', () => {
       .click();
     expect(submissions.refetch).toHaveBeenCalled();
 
-    showAllSplits();
+    tab('All splits').click();
+    fixture.detectChanges();
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(headers()).toHaveLength(3);
   });
@@ -210,7 +217,7 @@ describe('KioskSplitsComponent', () => {
   it('shows an error for the splits and can retry', () => {
     splits.data.set(undefined);
     splits.isError.set(true);
-    showAllSplits();
+    fixture.detectChanges();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load");
     [...root.querySelectorAll('button')]
       .find((button) => button.textContent?.includes('Try again'))!

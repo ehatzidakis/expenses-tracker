@@ -72,6 +72,6 @@ export class KioskTabBarComponent {
   readonly tabs: { id: KioskTab; label: string }[] = [
     { id: 'new', label: 'New' },
     { id: 'requests', label: 'Requests' },
-    { id: 'splits', label: 'Splits' },
+    { id: 'splits', label: 'Splitz' },
   ];
 }

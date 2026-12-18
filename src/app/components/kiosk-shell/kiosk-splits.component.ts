@@ -7,14 +7,14 @@ import { KioskSplitMonthsComponent } from './kiosk-split-months.component';
 
 type KioskSplitsView = 'pending' | 'all';
 
-/** Kiosk's Splits tab: what is still waiting for the owner, and every split that includes them. */
+/** Kiosk's Splitz tab: every split that includes them, and what is still waiting for the owner. */
 @Component({
   selector: 'app-kiosk-splits',
   standalone: true,
   imports: [KioskPendingListComponent, KioskSplitMonthsComponent],
   host: { class: 'block' },
   template: `
-    <div role="tablist" aria-label="Splits" [class]="frame + ' mb-5 grid-cols-2'">
+    <div role="tablist" aria-label="Splitz" [class]="frame + ' mb-5 grid-cols-2'">
       @for (option of views; track option.id) {
         <button
           type="button"
@@ -43,10 +43,10 @@ export class KioskSplitsComponent {
   protected readonly submissionsQuery = inject(TransactionService).getKioskSubmissionsQuery();
 
   readonly views: { id: KioskSplitsView; label: string }[] = [
-    { id: 'pending', label: 'Pending' },
     { id: 'all', label: 'All splits' },
+    { id: 'pending', label: 'Pending' },
   ];
-  readonly view = signal<KioskSplitsView>('pending');
+  readonly view = signal<KioskSplitsView>('all');
   readonly pendingCount = computed(() => this.submissionsQuery.data()?.length ?? 0);
 
   constructor() {
