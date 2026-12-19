@@ -5,6 +5,7 @@ import { AdjustmentService } from '../../services/adjustment-service';
 import { Adjustment } from '../../models/adjustments.model';
 import { MonthSelectorComponent } from '../month-selector.component/month-selector.component';
 import { MonthSummaryComponent } from '../period-summary/month-summary';
+import { MonthRingsSummaryComponent } from '../period-summary/month-rings-summary';
 import { CategoryBreakdownComponent } from '../category-breakdown.component/category-breakdown.component';
 import { RecentTransactionsComponent } from '../recent-transactions/recent-transactions';
 import { AdjustmentSelectorComponent } from '../adjustment-selector/adjustment-selector';
@@ -16,6 +17,7 @@ import type { SinglesType } from '../singles-view/singles-view.util';
 import { monthTiming } from '../../utils/period-pace';
 import { SEGMENT_BASE, SEGMENT_FRAME, SEGMENT_OFF, SEGMENT_ON } from '../../utils/pill-styles';
 import { SplitzesLauncher } from '../../services/splitzes-launcher.service';
+import { MonthCardService } from '../../services/month-card.service';
 import { injectPendingAttention } from '../splitzes-modal.component/pending-attention';
 import { DecimalPipe } from '@angular/common';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
@@ -33,6 +35,7 @@ import { SensitiveDirective } from '../../utils/sensitive.directive';
     SensitiveDirective,
     MonthSelectorComponent,
     MonthSummaryComponent,
+    MonthRingsSummaryComponent,
     CategoryBreakdownComponent,
     RecentTransactionsComponent,
     AdjustmentSelectorComponent,
@@ -87,32 +90,25 @@ import { SensitiveDirective } from '../../utils/sensitive.directive';
             (monthSelected)="state.selectMonth($event)"
           />
 
-          <app-month-summary
-            [categories]="state.categoryBreakdown()"
-            [totalWage]="state.selectedTotalWage()"
-            [timing]="timing()"
-            [monthName]="state.selectedExpense()?.MonthName ?? ''"
-          >
-            @if (attention().count > 0) {
-              <button
-                type="button"
-                class="review-line mt-2.5 -mb-2.5 flex min-h-11 w-full items-center justify-between gap-3 border-t border-ink/10 text-left text-[13px] cursor-pointer"
-                (click)="splitzes.open('incoming')"
-              >
-                <span class="min-w-0">
-                  <span class="font-semibold text-ink">{{ attention().count }} waiting for review</span>
-                  <span class="text-ink-2" appSensitive="xs"> · €{{ attention().total | number: '1.2-2' }}</span>
-                </span>
-                <svg class="size-4 shrink-0 text-ink-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path
-                    fill-rule="evenodd"
-                    clip-rule="evenodd"
-                    d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
-                  />
-                </svg>
-              </button>
-            }
-          </app-month-summary>
+          @if (monthCard.rings()) {
+            <app-month-rings-summary
+              [categories]="state.categoryBreakdown()"
+              [totalWage]="state.selectedTotalWage()"
+              [timing]="timing()"
+              [monthName]="month.MonthName"
+            >
+              <ng-container [ngTemplateOutlet]="reviewLine" />
+            </app-month-rings-summary>
+          } @else {
+            <app-month-summary
+              [categories]="state.categoryBreakdown()"
+              [totalWage]="state.selectedTotalWage()"
+              [timing]="timing()"
+              [monthName]="month.MonthName"
+            >
+              <ng-container [ngTemplateOutlet]="reviewLine" />
+            </app-month-summary>
+          }
 
           <app-category-breakdown
             [categories]="state.categoryBreakdown()"
@@ -169,6 +165,29 @@ import { SensitiveDirective } from '../../utils/sensitive.directive';
       }
     }
 
+    <!-- Sits at the foot of whichever month card is shown. -->
+    <ng-template #reviewLine>
+      @if (attention().count > 0) {
+        <button
+          type="button"
+          class="review-line mt-2.5 -mb-2.5 flex min-h-11 w-full items-center justify-between gap-3 border-t border-ink/10 text-left text-[13px] cursor-pointer"
+          (click)="splitzes.open('incoming')"
+        >
+          <span class="min-w-0">
+            <span class="font-semibold text-ink">{{ attention().count }} waiting for review</span>
+            <span class="text-ink-2" appSensitive="xs"> · €{{ attention().total | number: '1.2-2' }}</span>
+          </span>
+          <svg class="size-4 shrink-0 text-ink-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              clip-rule="evenodd"
+              d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
+            />
+          </svg>
+        </button>
+      }
+    </ng-template>
+
     <ng-template #loadError let-what="what" let-retry="retry">
       <div role="alert" class="flex flex-col items-start gap-3 border-y border-ink/10 py-6">
         <p class="text-[15px] text-ink">Couldn't load {{ what }}.</p>
@@ -198,6 +217,8 @@ import { SensitiveDirective } from '../../utils/sensitive.directive';
 export class BudgetPageComponent {
   protected readonly segmentFrame = SEGMENT_FRAME;
   readonly splitzes = inject(SplitzesLauncher);
+  /** Which look the month card has, picked in Settings. */
+  readonly monthCard = inject(MonthCardService);
   /** Items waiting under Splitzes › Incoming, shown as a line in the month panel. */
   readonly attention = injectPendingAttention();
 
