@@ -19,6 +19,7 @@ import { SettingsModalFooterComponent } from './settings-modal-footer.component'
 import { SignOutActionComponent } from './sign-out-action.component';
 import { StealthModeSettingComponent } from './stealth-mode-setting.component';
 import { StealthPasscodeSettingComponent } from './stealth-passcode-setting.component';
+import { MonthCardSettingComponent } from './month-card-setting.component';
 import { DataExportSettingComponent } from './data-export-setting.component';
 import { NotificationSettingComponent } from './notification-setting.component';
 import { CategoryBudgetsGrid } from '../category-budgets-grid/category-budgets-grid';
@@ -38,6 +39,7 @@ type PinAction = 'none' | 'set' | 'remove' | 'unlock-to-disable';
     SignOutActionComponent,
     StealthModeSettingComponent,
     StealthPasscodeSettingComponent,
+    MonthCardSettingComponent,
     DataExportSettingComponent,
     NotificationSettingComponent,
   ],
@@ -115,6 +117,8 @@ type PinAction = 'none' | 'set' | 'remove' | 'unlock-to-disable';
                 (submitted)="handleRemovePin()"
               />
             }
+
+            <app-month-card-setting />
 
             @if (authService.isAdmin()) {
               <button
