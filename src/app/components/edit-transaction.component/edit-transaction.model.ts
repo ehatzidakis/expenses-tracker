@@ -23,6 +23,21 @@ export function isSplitLocked(tx: Pick<Transaction, 'isSplit' | 'splitPaidPerson
   return Boolean(tx.isSplit && tx.splitPaidPersonIds?.length);
 }
 
+/**
+ * Whether saving this transaction with `date` sends it to pending: the date is in a month that
+ * hasn't started, so that month shouldn't exist yet. Linked ones never create a month.
+ */
+export function movesToPending(
+  tx: Pick<Transaction, 'date' | 'adjustmentId'>,
+  date: string,
+  now = new Date(),
+): boolean {
+  if (tx.adjustmentId) return false;
+  const month = date.slice(0, 7);
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return month > currentMonth && month !== tx.date.slice(0, 7);
+}
+
 export function normalizeCategoryName(category?: string | null): string {
   const trimmed = category?.trim() ?? '';
   if (!trimmed) {

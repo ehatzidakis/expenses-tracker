@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { QueryClient } from '@tanstack/angular-query-experimental';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TRIP_CATEGORY_NAMES } from '../../services/expense-state.service';
+import { TransactionService } from '../../services/transaction-service';
 import { EditTransactionComponent } from './edit-transaction.component';
 
 describe('EditTransactionComponent', () => {
@@ -101,5 +103,71 @@ describe('EditTransactionComponent', () => {
     component.setCategory('takeaway');
 
     expect(component.model().category).toBe('Takeaway');
+  });
+
+  describe('saving with a date in a later month', () => {
+    let update: ReturnType<typeof vi.spyOn>;
+    let move: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 9, 10) });
+      const service = TestBed.inject(TransactionService);
+      update = vi.spyOn(service, 'updateTransaction').mockResolvedValue(undefined);
+      move = vi.spyOn(service, 'moveTransactionToPending').mockResolvedValue(undefined);
+      fixture.componentRef.setInput('transaction', splitTx);
+      await fixture.whenStable();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    const setDate = async (date: string) => {
+      component.model.update((value) => ({ ...value, date }));
+      await fixture.whenStable();
+    };
+    const text = (): string => fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+
+    it('says where it goes before saving, then moves it to pending', async () => {
+      const updated = vi.fn();
+      component.updated.subscribe(updated);
+      const invalidate = vi.spyOn(TestBed.inject(QueryClient), 'invalidateQueries');
+
+      await setDate('2026-11-05');
+      expect(text()).toContain('Move to pending');
+      expect(text()).toContain('November 2026 hasn’t started yet');
+      expect(text()).toContain('The split leaves the balance until then');
+
+      await component.onSubmit(new Event('submit'));
+
+      expect(move).toHaveBeenCalledWith(
+        splitTx,
+        expect.objectContaining({ date: '2026-11-05', isSplit: true, totalAmount: 10 }),
+      );
+      expect(update).not.toHaveBeenCalled();
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['pendingTransactions'] });
+      expect(updated).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves directly within the month or to an earlier one', async () => {
+      await setDate('2026-09-30');
+      expect(text()).toContain('Save changes');
+      expect(text()).not.toContain('hasn’t started yet');
+
+      await component.onSubmit(new Event('submit'));
+
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(move).not.toHaveBeenCalled();
+    });
+
+    it('does not mention the balance when there is nothing left to settle', async () => {
+      await setDate('2026-11-05');
+      component.resetSplit();
+      await fixture.whenStable();
+
+      expect(text()).toContain('hasn’t started yet');
+      expect(text()).not.toContain('leaves the balance');
+    });
   });
 });

@@ -133,6 +133,31 @@ export function buildTransactionUpdatePayload(
   };
 }
 
+/**
+ * Payload for a split somebody has already settled. Its money is locked, so `amount` stays my
+ * stored share and no split keys are sent, which the service reads as "leave the split alone".
+ */
+export function buildLockedUpdatePayload(
+  model: TransactionFormModel,
+  myShare: number,
+): BuildResult<NewTransactionInput> {
+  if (categoryRequiresSubcategory(model.category) && !model.subCategoryId) {
+    return { ok: false, error: 'Please select a valid subcategory for this transaction.' };
+  }
+  return {
+    ok: true,
+    payload: {
+      date: model.date,
+      description: model.description.trim(),
+      category: model.category,
+      subCategoryId: model.subCategoryId ?? undefined,
+      subCategory: model.subCategory,
+      comment: model.comment.trim() || undefined,
+      amount: myShare,
+    },
+  };
+}
+
 export function buildKioskPayload(
   model: TransactionFormModel,
   link: AdjustmentLink,
