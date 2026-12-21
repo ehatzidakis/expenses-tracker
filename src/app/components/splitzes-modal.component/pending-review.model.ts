@@ -5,6 +5,7 @@ import {
   normalizePendingForReview,
   PendingTransaction,
 } from '../../services/transaction-service';
+import { isSplitLocked } from '../edit-transaction.component/edit-transaction.model';
 import { TransactionFormModel } from '../create-transaction.component/create-transaction.models';
 import {
   CreateSplitState,
@@ -12,6 +13,7 @@ import {
 } from '../create-transaction.component/split-fields.component';
 import {
   BuildResult,
+  buildLockedUpdatePayload,
   buildTransactionUpdatePayload,
 } from '../create-transaction.component/transaction-payload';
 
@@ -42,6 +44,7 @@ export function buildPendingAcceptPayload(
   split: CreateSplitState,
   pending: PendingTransaction,
 ): BuildResult<NewTransactionInput> {
+  if (isSplitLocked(pending)) return buildLockedUpdatePayload(model, pending.amount);
   return buildTransactionUpdatePayload(model, split, pending.adjustmentId);
 }
 

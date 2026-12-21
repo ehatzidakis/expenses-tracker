@@ -4,18 +4,20 @@ import { QueryClient } from '@tanstack/angular-query-experimental';
 import { NewTransactionInput, TransactionService } from '../../services/transaction-service';
 import {
   CATEGORY_NAMES,
-  categoryRequiresSubcategory,
   getCategoryMeta,
   getSubcategoryOptions,
 } from '../../services/expense-state.service';
 import { Transaction } from '../../models/transaction.model';
 import { euros, shortDate } from '../../utils/confirm-text';
+import { monthNameOf } from '../../utils/period-pace';
 import { PEOPLE } from '../../models/splitz.model';
+import { computeSplitDebtEntries } from '../../services/splitz.service';
 import { PrivacyService } from '../../services/privacy.service';
 import {
   TransactionFormModel,
   buildTransactionFormModel,
   isSplitLocked,
+  movesToPending,
 } from './edit-transaction.model';
 import { EditFormShellComponent } from '../edit-form/edit-form-shell.component';
 import { TransactionEditFieldsComponent } from './transaction-edit-fields.component';
@@ -27,6 +29,7 @@ import {
 } from '../create-transaction.component/split-fields.component';
 import {
   BuildResult,
+  buildLockedUpdatePayload,
   buildTransactionUpdatePayload,
 } from '../create-transaction.component/transaction-payload';
 
@@ -48,6 +51,8 @@ import {
       [deleting]="deleting()"
       [privacyDisabled]="privacyService.isPrivacyMode()"
       [errorMessage]="errorMessage()"
+      [submitLabel]="toPending() ? 'Move to pending' : 'Save changes'"
+      [submittingLabel]="toPending() ? 'Moving…' : 'Saving…'"
       deleteLabel="Delete transaction"
       [deleteTitle]="deleteText().title"
       [deleteMessage]="deleteText().message"
@@ -76,18 +81,33 @@ import {
         (amountChange)="onAmountChange($event)"
       />
 
-      @if (locked()) {
-        <app-transaction-split-summary [transaction]="transaction()" />
-      } @else {
-        <app-split-fields
-          [amount]="model().amount"
-          [people]="people"
-          [state]="split()"
-          [allowCustom]="true"
-          (stateChange)="split.set($event)"
-          (reset)="resetSplit()"
-        />
-      }
+      <div>
+        @if (locked()) {
+          <app-transaction-split-summary [transaction]="transaction()" />
+        } @else {
+          <app-split-fields
+            [amount]="model().amount"
+            [people]="people"
+            [state]="split()"
+            [allowCustom]="true"
+            (stateChange)="split.set($event)"
+            (reset)="resetSplit()"
+          />
+        }
+
+        <!-- Inside the split's block so it adds no gap to the form while empty. -->
+        <div aria-live="polite">
+          @if (toPending()) {
+            <p class="mt-4 text-[13px] text-ink-2">
+              {{ newMonth() }} hasn’t started yet, so this goes to Splitz › Incoming until you
+              accept it.
+              @if (hasOpenSplit()) {
+                The split leaves the balance until then.
+              }
+            </p>
+          }
+        </div>
+      </div>
     </app-edit-form-shell>
   `,
 })
@@ -130,6 +150,14 @@ export class EditTransactionComponent {
 
   readonly split = signal<CreateSplitState>(toSplitState({}));
   readonly locked = computed(() => isSplitLocked(this.transaction()));
+  /** The new date is in a month that hasn't started: saving moves it to pending. */
+  readonly toPending = computed(() => movesToPending(this.transaction(), this.model().date));
+  readonly newMonth = computed(() => monthNameOf(this.model().date));
+  readonly hasOpenSplit = computed(() =>
+    this.locked()
+      ? computeSplitDebtEntries(this.transaction()).some((debt) => !debt.paid)
+      : this.split().goesSplitzes && this.split().splitWith.length > 0,
+  );
 
   constructor() {
     // Populate form model when input transaction signal resolves
@@ -223,21 +251,7 @@ export class EditTransactionComponent {
       return buildTransactionUpdatePayload(value, this.split(), tx.adjustmentId);
     }
 
-    if (categoryRequiresSubcategory(value.category) && !value.subCategoryId) {
-      return { ok: false, error: 'Please select a valid subcategory for this transaction.' };
-    }
-    return {
-      ok: true,
-      payload: {
-        date: value.date,
-        description: value.description.trim(),
-        category: value.category,
-        subCategoryId: value.subCategoryId ?? undefined,
-        subCategory: value.subCategory,
-        comment: value.comment.trim() || undefined,
-        amount: tx.amount,
-      },
-    };
+    return buildLockedUpdatePayload(value, tx.amount);
   }
 
   async onSubmit(event: Event): Promise<void> {
@@ -261,7 +275,12 @@ export class EditTransactionComponent {
     this.errorMessage.set(null);
 
     try {
-      await this.transactionService.updateTransaction(this.transaction(), result.payload);
+      if (this.toPending()) {
+        await this.transactionService.moveTransactionToPending(this.transaction(), result.payload);
+        await this.queryClient.invalidateQueries({ queryKey: ['pendingTransactions'] });
+      } else {
+        await this.transactionService.updateTransaction(this.transaction(), result.payload);
+      }
 
       await this.queryClient.invalidateQueries({ queryKey: ['expenses'] });
       await this.queryClient.invalidateQueries({ queryKey: ['adjustments'] });

@@ -204,4 +204,37 @@ describe('PendingReviewComponent', () => {
       );
     });
   });
+
+  describe('a moved transaction whose split is already settled', () => {
+    beforeEach(() =>
+      setup(
+        pendingTransaction({
+          isSplit: true,
+          paidBy: 'me',
+          splitBy: [1],
+          splitType: 'split',
+          amount: 20,
+          totalAmount: 40,
+          splitPaidPersonIds: [1],
+        }),
+      ),
+    );
+
+    it('shows the split read-only and locks the amount', () => {
+      const amount: HTMLInputElement = fixture.nativeElement.querySelector('#tx-edit-amount');
+      expect(amount.readOnly).toBe(true);
+      expect(fixture.nativeElement.querySelector('app-split-fields')).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('amounts locked');
+    });
+
+    it('accepts with my share and no split changes', async () => {
+      await component.onAccept();
+
+      const [id, payload] = transactionService.acceptPendingTransaction.mock.calls[0];
+      expect(id).toBe('p1');
+      expect(payload.amount).toBe(20);
+      expect('isSplit' in payload).toBe(false);
+      expect('totalAmount' in payload).toBe(false);
+    });
+  });
 });

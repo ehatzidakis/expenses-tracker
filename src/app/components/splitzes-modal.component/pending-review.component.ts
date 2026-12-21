@@ -17,7 +17,10 @@ import {
   SplitFieldsComponent,
 } from '../create-transaction.component/split-fields.component';
 import { EditFormShellComponent } from '../edit-form/edit-form-shell.component';
+import { isSplitLocked } from '../edit-transaction.component/edit-transaction.model';
 import { TransactionEditFieldsComponent } from '../edit-transaction.component/transaction-edit-fields.component';
+import { TransactionSplitSummaryComponent } from '../edit-transaction.component/transaction-split-summary.component';
+import { monthNameOf } from '../../utils/period-pace';
 import {
   buildPendingAcceptPayload,
   formatPendingDate,
@@ -31,7 +34,12 @@ import {
 @Component({
   selector: 'app-pending-review',
   standalone: true,
-  imports: [EditFormShellComponent, TransactionEditFieldsComponent, SplitFieldsComponent],
+  imports: [
+    EditFormShellComponent,
+    TransactionEditFieldsComponent,
+    TransactionSplitSummaryComponent,
+    SplitFieldsComponent,
+  ],
   host: { class: 'block' },
   template: `
     <app-edit-form-shell
@@ -87,19 +95,24 @@ import {
         [commentField]="reviewForm.comment"
         [categoryLabel]="categoryLabel"
         [amountLabel]="split().goesSplitzes ? 'Total bill' : 'Amount'"
+        [amountReadonly]="locked()"
         (categoryChange)="setCategory($event)"
         (subcategoryChange)="setSubcategory($event)"
         (amountChange)="setAmount($event)"
       />
 
-      <app-split-fields
-        [amount]="model().amount"
-        [people]="people"
-        [state]="split()"
-        [allowCustom]="true"
-        (stateChange)="split.set($event)"
-        (reset)="resetSplit()"
-      />
+      @if (locked()) {
+        <app-transaction-split-summary [transaction]="asTransaction()" />
+      } @else {
+        <app-split-fields
+          [amount]="model().amount"
+          [people]="people"
+          [state]="split()"
+          [allowCustom]="true"
+          (stateChange)="split.set($event)"
+          (reset)="resetSplit()"
+        />
+      }
     </app-edit-form-shell>
   `,
 })
@@ -121,6 +134,12 @@ export class PendingReviewComponent {
     customSplitMode: false,
     customSplitAmounts: {},
   });
+  /** Moved here with a split someone had already settled: its money can't change. */
+  readonly locked = computed(() => isSplitLocked(this.pending()));
+  readonly asTransaction = computed(() => ({
+    ...this.pending(),
+    monthName: monthNameOf(this.pending().date),
+  }));
   readonly submitting = signal(false);
   readonly declining = signal(false);
   readonly showDeclineConfirm = signal(false);
@@ -203,6 +222,7 @@ export class PendingReviewComponent {
   }
 
   setAmount(amount: number): void {
+    if (this.locked()) return;
     this.model.update((value) => ({ ...value, amount }));
     this.errorMessage.set(null);
   }

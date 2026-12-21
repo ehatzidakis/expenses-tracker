@@ -118,6 +118,8 @@ export interface PendingTransaction extends NewTransactionInput {
   requestNote?: string;
   requestedByUid?: string;
   respondedAt?: string;
+  /** Only on a transaction moved here after someone settled its split: who has settled. */
+  splitPaidPersonIds?: number[];
 }
 
 /** What the kiosk can change before sending a request back. */
@@ -373,6 +375,7 @@ function toPendingTransaction(docSnap: QueryDocumentSnapshot<DocumentData>): Pen
     requestNote: (data['requestNote'] as string | undefined) ?? undefined,
     requestedByUid: (data['requestedByUid'] as string | undefined) ?? undefined,
     respondedAt: (data['respondedAt'] as string | undefined) ?? undefined,
+    splitPaidPersonIds: (data['splitPaidPersonIds'] as number[] | undefined) ?? undefined,
   };
 
   return normalizePendingForReview(base);
@@ -772,7 +775,9 @@ export class TransactionService {
       customSplitAmounts: resolvedInput.customSplitAmounts,
     };
 
-    await this.createTransaction(input);
+    // Only a transaction moved here with a settled split has these (see moveTransactionToPending).
+    const settledIds = (data['splitPaidPersonIds'] as number[] | undefined) ?? [];
+    await this.createTransaction(input, settledIds.length ? { id, paidIds: settledIds } : undefined);
     await deleteDoc(pendingRef);
   }
 
@@ -780,7 +785,14 @@ export class TransactionService {
     await deleteDoc(doc(db, 'adjustments-temp', id));
   }
 
-  async createTransaction(input: NewTransactionInput): Promise<string> {
+  /**
+   * `settled` brings back a split that was settled before it went to pending: who has settled,
+   * and its old id, which the settlement history points to.
+   */
+  async createTransaction(
+    input: NewTransactionInput,
+    settled?: { id: string; paidIds: number[] },
+  ): Promise<string> {
     const monthName = monthNameFromDateString(input.date);
     const createdAt = new Date().toISOString();
 
@@ -812,7 +824,9 @@ export class TransactionService {
       batch.update(adjustmentRef, { amount: increment(input.amount) });
     }
 
-    const transactionRef = doc(collection(db, 'transactions'));
+    const transactionRef = settled
+      ? doc(db, 'transactions', settled.id)
+      : doc(collection(db, 'transactions'));
     const txData: Record<string, unknown> = {
       monthName,
       date: input.date,
@@ -844,7 +858,7 @@ export class TransactionService {
       if (input.customSplitAmounts) {
         txData['customSplitAmounts'] = input.customSplitAmounts;
       }
-      txData['splitPaidPersonIds'] = [];
+      txData['splitPaidPersonIds'] = settled?.paidIds ?? [];
     }
     batch.set(transactionRef, txData);
 
@@ -929,6 +943,66 @@ export class TransactionService {
       updateData[field] = deleteField();
     }
     batch.update(txRef, updateData);
+
+    await batch.commit();
+    await this.syncMarker.bump();
+  }
+
+  /**
+   * Saves an edit dated in a month that hasn't started: takes the transaction out of its month and
+   * puts it in the pending list, in one batch, so that month's record isn't created early.
+   */
+  async moveTransactionToPending(oldTx: Transaction, input: NewTransactionInput): Promise<void> {
+    const uid = this.authService.user()?.uid;
+    if (!uid) throw new Error('You are signed out. Please sign in again.');
+
+    // Read again: the transaction is deleted here, so a stale copy could lose a settlement
+    // made on another phone, or take the amount out of the month twice.
+    const txRef = doc(db, 'transactions', oldTx.id);
+    const txSnap = await getDoc(txRef);
+    if (!txSnap.exists()) throw new Error(`Transaction ${oldTx.id} not found.`);
+    const current = this.mapTransaction(txSnap.data(), txSnap.id);
+
+    // Once someone has settled, the money can't change (same rule as the edit form).
+    const settledIds = current.splitPaidPersonIds ?? [];
+    const money: Partial<NewTransactionInput> = settledIds.length
+      ? {
+          amount: current.amount,
+          isSplit: true,
+          paidBy: current.paidBy,
+          splitBy: current.splitBy,
+          splitType: current.splitType,
+          totalAmount: current.totalAmount,
+          customSplitAmounts: current.customSplitAmounts,
+        }
+      : {
+          isSplit: input.isSplit ?? false,
+          splitBy: input.splitBy ?? [],
+          totalAmount: input.totalAmount ?? input.amount,
+        };
+
+    const batch = writeBatch(db);
+    const monthSnap = await getDocs(
+      query(collection(db, 'expenses'), where('MonthName', '==', current.monthName)),
+    );
+    const monthDoc = monthSnap.docs[0] ?? null;
+    if (monthDoc) {
+      batch.update(monthDoc.ref, { [current.category]: increment(-current.amount) });
+    }
+
+    batch.delete(txRef);
+    batch.set(
+      doc(db, 'adjustments-temp', current.id),
+      stripUndefinedFields({
+        ...input,
+        ...money,
+        splitPaidPersonIds: settledIds.length ? settledIds : undefined,
+        createdAt: new Date().toISOString(),
+        createdByUid: uid,
+        sourceRole: 'admin' as const,
+        status: 'pending' as const,
+      }),
+    );
 
     await batch.commit();
     await this.syncMarker.bump();
