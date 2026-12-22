@@ -4,6 +4,7 @@ import { AdjustmentService } from '../../services/adjustment-service';
 import { OverviewCardComponent } from '../overview-card.component/overview-card.component';
 import { YearlyBreakdownEntry } from '../overview-card.component/overview-card.models';
 import { CategoryBreakdownComponent } from '../category-breakdown.component/category-breakdown.component';
+import { periodDate } from '../../utils/adjustment-period';
 
 /**
  * Overview › All time: saved overall, spent in total and the breakdown by category or month,
@@ -108,7 +109,7 @@ export class AllTimeViewComponent {
     }
 
     for (const adjustment of this.adjustments()) {
-      const year = adjustment.endDate.getFullYear();
+      const year = periodDate(adjustment).getFullYear();
       const existing = entry(year);
 
       if (adjustment.adjType) {

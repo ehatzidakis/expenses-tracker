@@ -62,7 +62,7 @@ const month = (id: string, name: string, supermarket: number): Expense => ({
 });
 
 describe('AllTimeViewComponent', () => {
-  it('counts a one-off that crosses New Year in the year it ends', async () => {
+  it('counts a trip in the year it starts and a one-off in the year it ends', async () => {
     const adjustments: Adjustment[] = [
       {
         id: 'trip',
@@ -114,11 +114,17 @@ describe('AllTimeViewComponent', () => {
     const fixture = TestBed.createComponent(AllTimeViewComponent);
 
     expect(fixture.componentInstance.yearlyBreakdown()).toEqual([
-      { year: 2025, monthlyExpenses: 100, oneOffExpenses: 0, monthlySaved: 1500, oneOffBonuses: 0 },
+      {
+        year: 2025,
+        monthlyExpenses: 100,
+        oneOffExpenses: 400,
+        monthlySaved: 1500,
+        oneOffBonuses: 0,
+      },
       {
         year: 2026,
         monthlyExpenses: 200,
-        oneOffExpenses: 400,
+        oneOffExpenses: 0,
         monthlySaved: 1400,
         oneOffBonuses: 150,
       },

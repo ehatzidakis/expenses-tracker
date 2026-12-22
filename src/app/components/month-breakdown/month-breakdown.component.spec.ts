@@ -47,6 +47,29 @@ describe('MonthBreakdownComponent', () => {
     expect(component.monthSummaries()[1].adjustments[0].endDate.getDate()).toBe(28);
   });
 
+  it('lists a trip under the month it starts, with its start date', async () => {
+    const today = new Date();
+    const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const monthName = (date: Date) =>
+      `${date.toLocaleString('en-US', { month: 'long' })} ${date.getFullYear()}`;
+    const tripStart = new Date(previousMonth.getFullYear(), previousMonth.getMonth(), 28);
+    const tripEnd = new Date(today.getFullYear(), today.getMonth(), 3);
+
+    fixture.componentRef.setInput('months', [
+      { id: 'current', MonthName: monthName(today), TotalWage: 1600, Utilities: 100 },
+      { id: 'previous', MonthName: monthName(previousMonth), TotalWage: 1600, Utilities: 100 },
+    ]);
+    fixture.componentRef.setInput('adjustments', [
+      { id: 'trip', title: 'Trip', adjType: false, isTrip: true, amount: 300, startDate: tripStart, endDate: tripEnd },
+    ]);
+    await fixture.whenStable();
+
+    const [current, previous] = component.monthSummaries();
+    expect(current.adjustments).toEqual([]);
+    expect(previous.adjustments.map((a) => a.id)).toEqual(['trip']);
+    expect(fixture.nativeElement.textContent).toContain('· 28 ');
+  });
+
   it('marks the month in progress "so far" and a later one "upcoming"', async () => {
     const today = new Date();
     const monthName = (offset: number) => {
