@@ -1,5 +1,5 @@
 import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { CATEGORY_SORTS, CategorySort } from '../../utils/category-sort';
+import { CATEGORY_SORTS, CategorySort, CategorySortOption } from '../../utils/category-sort';
 
 /** Each sort and its reverse share a group; a hairline separates the groups. */
 const GROUP_STARTS = new Set<CategorySort>(['spent-desc', 'left-desc', 'over-desc']);
@@ -42,7 +42,7 @@ const GROUP_STARTS = new Set<CategorySort>(['spent-desc', 'left-desc', 'over-des
         aria-label="Sort categories"
         class="absolute left-0 top-full z-30 mt-1 w-60 rounded-2xl border border-edge bg-raised p-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.7)]"
       >
-        @for (option of options; track option.id) {
+        @for (option of options(); track option.id) {
           @if (groupStarts.has(option.id)) {
             <div class="mx-2 my-1 h-px bg-ink/10" role="separator"></div>
           }
@@ -85,14 +85,17 @@ export class CategorySortMenuComponent {
   readonly value = input.required<CategorySort>();
   readonly changed = output<CategorySort>();
 
-  protected readonly options = CATEGORY_SORTS;
+  /** The sorts on offer; trips leave out the budget ones. */
+  readonly options = input<readonly CategorySortOption[]>(CATEGORY_SORTS);
   protected readonly groupStarts = GROUP_STARTS;
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   readonly open = signal(false);
-  readonly current = computed(() => CATEGORY_SORTS.find((o) => o.id === this.value()) ?? CATEGORY_SORTS[0]);
+  readonly current = computed(
+    () => this.options().find((o) => o.id === this.value()) ?? this.options()[0],
+  );
 
   toggle(): void {
     this.open.update((v) => !v);

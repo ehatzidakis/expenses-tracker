@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { injectQuery } from '@tanstack/angular-query-experimental';
@@ -20,6 +20,10 @@ import {
   sortCategories,
 } from '../../utils/category-sort';
 import { CategorySortMenuComponent } from './category-sort-menu';
+import {
+  CategoryScope,
+  CategoryScopeSwitchComponent,
+} from '../category-scope-switch/category-scope-switch';
 
 const SORT_STORAGE_KEY = 'categorySort';
 
@@ -40,6 +44,7 @@ function readStoredSort(): CategorySort {
     SensitiveDirective,
     CategoryBreakdownItemComponent,
     CategorySortMenuComponent,
+    CategoryScopeSwitchComponent,
     EditTransactionComponent,
     MonthBreakdownComponent,
     SheetComponent,
@@ -49,12 +54,19 @@ function readStoredSort(): CategorySort {
     <section aria-labelledby="categories-heading">
       <div class="flex min-h-11 items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-1">
-          <h2
-            id="categories-heading"
-            class="type-wide text-[13px] font-semibold uppercase text-ink-2"
-          >
-            {{ viewMode() === 'month' && showMonthView() ? 'Months' : 'Categories' }}
-          </h2>
+          @if (scope(); as current) {
+            <app-category-scope-switch
+              [scope]="current"
+              (scopeChange)="scope.set($event)"
+            />
+          } @else {
+            <h2
+              id="categories-heading"
+              class="type-wide text-[13px] font-semibold uppercase text-ink-2"
+            >
+              {{ viewMode() === 'month' && showMonthView() ? 'Months' : 'Categories' }}
+            </h2>
+          }
           @if (!(viewMode() === 'month' && showMonthView())) {
             <app-category-sort-menu [value]="sort()" (changed)="setSort($event)" />
           }
@@ -173,6 +185,9 @@ export class CategoryBreakdownComponent {
   readonly adjustments = input<Adjustment[]>([]);
   /** Share of the month gone by today; drives "ahead of pace" and the stripe notches. */
   readonly pace = input<number | null>(null);
+
+  /** On Overview › All time: which list shows, monthly or trips. Null elsewhere (plain heading). */
+  readonly scope = model<CategoryScope | null>(null);
 
   readonly viewMode = signal<'category' | 'month'>('category');
   readonly modes = [

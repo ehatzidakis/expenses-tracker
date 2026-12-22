@@ -25,6 +25,17 @@ export interface NewAdjustmentInput {
   isGroup?: boolean; // Optional: a one-off that holds linked transactions
 }
 
+/** The stored per-category totals; missing or malformed means none. */
+function mapCategoryTotals(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).map(([name, value]) => [
+      name,
+      Number(value) || 0,
+    ]),
+  );
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -80,6 +91,7 @@ export class AdjustmentService {
       isTrip: Boolean(data['isTrip']),
       isSelectable: Boolean(data['isSelectable']),
       isGroup: Boolean(data['isGroup']),
+      categoryTotals: mapCategoryTotals(data['categoryTotals']),
     } as Adjustment;
   }
 

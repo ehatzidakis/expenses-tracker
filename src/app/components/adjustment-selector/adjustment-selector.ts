@@ -106,7 +106,7 @@ import {
             [attr.aria-pressed]="selectedId() === trip.id"
             [attr.title]="trip.title"
           >
-            <span data-testid="trip-pill-title">{{ trip.title }}</span>
+            <span data-testid="trip-pill-title">{{ firstWord(trip.title) }}</span>
           </button>
         }
       </div>
@@ -296,6 +296,11 @@ export class AdjustmentSelectorComponent {
   readonly nextYearValue = computed(
     () => [...this.tripYears()].reverse().find((y) => y > this.viewYear()) ?? null,
   );
+
+  /** The strip names a trip by its first word ("Mayhem Tour Antwerp" → "Mayhem"); the calendar keeps it whole. */
+  firstWord(title: string): string {
+    return title.trim().split(/\s+/)[0] || title;
+  }
 
   onSelect(id: string): void {
     this.closePicker();

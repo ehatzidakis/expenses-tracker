@@ -31,6 +31,11 @@ export const CATEGORY_SORTS: readonly CategorySortOption[] = [
   { id: 'over-asc', label: 'Furthest under budget', short: '% under', percent: true },
 ];
 
+/** Trips have no budgets, so only the default and the "spent" sorts apply. */
+export const TRIP_CATEGORY_SORTS: readonly CategorySortOption[] = CATEGORY_SORTS.filter((option) =>
+  ['default', 'spent-desc', 'spent-asc'].includes(option.id),
+);
+
 export function isCategorySort(value: unknown): value is CategorySort {
   return CATEGORY_SORTS.some((option) => option.id === value);
 }

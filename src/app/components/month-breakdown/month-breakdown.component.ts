@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { Adjustment } from '../../models/adjustments.model';
+import { periodDate } from '../../utils/adjustment-period';
 import { Expense } from '../../models/expenses.model';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 
@@ -9,7 +10,7 @@ interface MonthSummary {
   spend: number;
   /** Wage minus monthly spend. */
   saved: number;
-  /** Saved, plus income one-offs, minus trips and expense one-offs ending that month. */
+  /** Saved, plus income one-offs, minus trips starting and expense one-offs ending that month. */
   net: number;
   adjustments: Adjustment[];
   /** The month in progress ("so far"), a later one ("upcoming"), or a finished one. */
@@ -53,7 +54,7 @@ interface MonthSummary {
                 <li class="flex items-baseline justify-between gap-2 text-[12px]">
                   <span class="min-w-0 truncate text-ink-2">
                     {{ adjustment.title }}
-                    <span class="text-ink-3">· {{ adjustment.endDate | date: 'd MMM' }}</span>
+                    <span class="text-ink-3">· {{ periodDate(adjustment) | date: 'd MMM' }}</span>
                   </span>
                   <!-- Plain cream: only the net above carries colour. -->
                   <span class="shrink-0 tabular-nums text-ink-2" appSensitive="xs">
@@ -93,6 +94,8 @@ export class MonthBreakdownComponent {
   readonly months = input<Expense[]>([]);
   readonly adjustments = input<Adjustment[]>([]);
 
+  protected readonly periodDate = periodDate;
+
   readonly monthSummaries = computed<MonthSummary[]>(() => {
     // Every month is listed, like the totals above it; the month in progress and any later one
     // (recorded early by a future-dated expense) are marked, since their figures aren't final.
@@ -110,7 +113,7 @@ export class MonthBreakdownComponent {
         }, 0);
         const adjustments = this.adjustments().filter(
           (adjustment) =>
-            this.monthKeyFromDate(adjustment.endDate) === this.monthKey(expense.MonthName),
+            this.monthKeyFromDate(periodDate(adjustment)) === this.monthKey(expense.MonthName),
         );
         const saved = (Number(expense.TotalWage) || 0) - spend;
         const net = adjustments.reduce(

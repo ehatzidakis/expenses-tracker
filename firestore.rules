@@ -1,0 +1,71 @@
+// Copy of the Firestore rules as they are in the Firebase console (Firestore › Rules).
+// The console is what's live: this file is a reference only and is not deployed from here.
+// When a change needs new rules, edit this file in the same change and paste the result into
+// the console. The real owner and kiosk UIDs are replaced by "ownerID" and "kioskID" here.
+// Last synced with the console: 2026-12-22.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == "ownerID";
+    }
+
+    function isKiosk() {
+      return request.auth != null && request.auth.uid == "kioskID";
+    }
+
+    function canUseTransactions() {
+      return request.auth != null && (isOwner() || isKiosk());
+    }
+
+    match /expenses/{docId} {
+      allow read: if canUseTransactions();
+      allow write: if isOwner();
+    }
+
+    match /adjustments/{docId} {
+      allow read: if canUseTransactions();
+      allow write: if isOwner();
+    }
+
+    match /transactions/{docId} {
+      allow read: if canUseTransactions();
+      allow create: if canUseTransactions();
+      allow update, delete: if isOwner();
+    }
+
+    match /splitzSettlements/{docId} {
+      allow read: if canUseTransactions();
+      allow create: if canUseTransactions();
+      allow update, delete: if isOwner();
+    }
+
+    // "Last changed" marker: every save writes a new token here, and each device
+    // reads this one document to decide whether its saved cache is out of date.
+    match /meta/sync {
+      allow read: if canUseTransactions();
+      allow create, update: if canUseTransactions()
+        && request.resource.data.keys().hasOnly(['token', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    match /users/{docId} {
+      allow read: if request.auth != null &&
+        (request.auth.uid == docId || isOwner());
+
+      allow write: if isOwner() || request.auth.uid == docId;
+    }
+
+    match /adjustments-temp/{docId} {
+      allow create, read, update, delete: if isKiosk() || isOwner();
+      // allow read, update, delete: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
