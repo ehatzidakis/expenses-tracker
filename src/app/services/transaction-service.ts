@@ -21,11 +21,13 @@ import {
   type DocumentData,
   type QueryConstraint,
   type QueryDocumentSnapshot,
+  type WriteBatch,
 } from 'firebase/firestore/lite';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import { Transaction } from '../models/transaction.model';
 import { db } from '../firebase.config';
 import { CATEGORY_NAMES } from './expense-state.service';
+import { linkedTotalsDelta } from './linked-totals';
 import { AuthService } from './auth.service';
 import { BudgetSettingsService } from './budget-settings.service';
 import { SyncMarkerService } from './sync-marker.service';
@@ -55,6 +57,19 @@ export function categoryStatKey(group: CategoryStatGroup): string {
 // Keys start with 'expenses' so the existing ['expenses'] invalidation after saves refreshes them.
 export const monthTransactionsKey = (monthName: string) => ['expenses', 'month-tx', monthName];
 export const tripTransactionsKey = (adjustmentId: string) => ['expenses', 'trip-tx', adjustmentId];
+
+/** Applies a linked adjustment's change, from `linkedTotalsDelta`, as increments in the batch. */
+function updateLinkedTotals(
+  batch: WriteBatch,
+  adjustmentId: string,
+  delta: Record<string, number>,
+): void {
+  if (!Object.keys(delta).length) return;
+  batch.update(
+    doc(db, 'adjustments', adjustmentId),
+    Object.fromEntries(Object.entries(delta).map(([key, value]) => [key, increment(value)])),
+  );
+}
 
 function timestampOf(value: string | undefined): number {
   const timestamp = value ? new Date(value).getTime() : 0;
@@ -808,8 +823,11 @@ export class TransactionService {
         batch.set(doc(collection(db, 'expenses')), newExpense);
       }
     } else if (input.adjustmentId) {
-      const adjustmentRef = doc(db, 'adjustments', input.adjustmentId);
-      batch.update(adjustmentRef, { amount: increment(input.amount) });
+      updateLinkedTotals(
+        batch,
+        input.adjustmentId,
+        linkedTotalsDelta(null, { category: input.category, amount: input.amount }),
+      );
     }
 
     const transactionRef = doc(collection(db, 'transactions'));
@@ -895,12 +913,15 @@ export class TransactionService {
         batch.set(doc(expensesRef), newExpense);
       }
     } else if (oldTx.adjustmentId) {
-      // Keep linked trip total in sync with transaction edits
-      const delta = input.amount - oldTx.amount;
-      if (delta !== 0) {
-        const adjustmentRef = doc(db, 'adjustments', oldTx.adjustmentId);
-        batch.update(adjustmentRef, { amount: increment(delta) });
-      }
+      // Keep the linked trip's total and category totals in sync with transaction edits
+      updateLinkedTotals(
+        batch,
+        oldTx.adjustmentId,
+        linkedTotalsDelta(
+          { category: oldTx.category, amount: oldTx.amount },
+          { category: input.category, amount: input.amount },
+        ),
+      );
     }
 
     // 3. Update the transaction document itself
@@ -980,9 +1001,8 @@ export class TransactionService {
         });
       }
     } else if (adjustmentId) {
-      // Remove this transaction's contribution from the linked trip total
-      const adjustmentRef = doc(db, 'adjustments', adjustmentId);
-      batch.update(adjustmentRef, { amount: increment(-amount) });
+      // Remove this transaction's contribution from the linked trip total and its category
+      updateLinkedTotals(batch, adjustmentId, linkedTotalsDelta({ category, amount }, null));
     }
 
     // 3. Delete the transaction document

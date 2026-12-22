@@ -9,6 +9,8 @@ export interface Adjustment {
   isSelectable?: boolean;
   /** A one-off that holds linked transactions: its amount is their total, like a trip's. */
   isGroup?: boolean;
+  /** Linked transactions' running totals per category (trips and grouped one-offs). */
+  categoryTotals?: Record<string, number>;
 }
 
 /** A trip or a grouped one-off: its total comes from its linked transactions, not a typed amount. */
