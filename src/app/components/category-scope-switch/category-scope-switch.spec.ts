@@ -19,13 +19,16 @@ describe('CategoryScopeSwitchComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const button = el.querySelector('h2 button') as HTMLButtonElement;
 
-    expect(button.textContent).toContain('Monthly categories');
-    expect(button.getAttribute('aria-label')).toBe('Switch to trip categories');
+    // The visible words stay the start of the button's name (voice control, WCAG 2.5.3).
+    expect(button.hasAttribute('aria-label')).toBe(false);
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Monthly categories, switch to trip categories',
+    );
 
     button.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.scope()).toBe('trips');
-    expect(button.getAttribute('aria-label')).toBe('Switch to monthly categories');
+    expect(button.textContent).toContain('switch to monthly categories');
 
     button.click();
     await fixture.whenStable();

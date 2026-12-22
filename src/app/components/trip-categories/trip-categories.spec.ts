@@ -51,7 +51,7 @@ describe('TripCategoriesComponent', () => {
   it('lists trip categories with their share of trip spending and how many trips used them', async () => {
     await create();
 
-    expect(text(el.querySelector('h2'))).toBe('Trip categories');
+    expect(text(el.querySelector('h2'))).toMatch(/^Trip categories,/);
     expect(rows().map((row) => text(row.querySelector('.truncate')))).toEqual([
       'Plane Tickets',
       'Food',
@@ -86,7 +86,7 @@ describe('TripCategoriesComponent', () => {
     button('Year').click();
     await fixture.whenStable();
 
-    expect(text(el.querySelector('h2'))).toBe('Years');
+    expect(text(el.querySelector('h2'))).toMatch(/^Years,/);
     expect(rows().map((row) => text(row.querySelector('.truncate')))).toEqual(['2026', '2025']);
     expect(text(rows()[1])).toContain('1 trip · 7 days · €42.86 a day');
   });

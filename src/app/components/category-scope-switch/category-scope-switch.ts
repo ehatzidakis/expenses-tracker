@@ -16,10 +16,9 @@ export type CategoryScope = 'monthly' | 'trips';
       <button
         type="button"
         class="flex min-h-11 items-center gap-1 uppercase hover:text-ink cursor-pointer"
-        [attr.aria-label]="switchLabel()"
         (click)="flip()"
       >
-        {{ label() }}
+        {{ label() }}<span class="sr-only">, {{ switchHint() }}</span>
         <svg class="size-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path
             fill-rule="evenodd"
@@ -36,8 +35,9 @@ export class CategoryScopeSwitchComponent {
   readonly label = input.required<string>();
   readonly headingId = input('categories-heading');
 
-  protected readonly switchLabel = computed(() =>
-    this.scope() === 'monthly' ? 'Switch to trip categories' : 'Switch to monthly categories',
+  /** Read after the visible label, so the button's name still starts with what is on screen. */
+  protected readonly switchHint = computed(() =>
+    this.scope() === 'monthly' ? 'switch to trip categories' : 'switch to monthly categories',
   );
 
   flip(): void {
