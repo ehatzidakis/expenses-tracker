@@ -26,7 +26,7 @@ import {
   PAGER_PILLS,
   PAGER_ROW,
   PAGER_STRIP,
-  PAGER_YEAR,
+  PAGER_YEAR_VERTICAL,
   PICKER_PANEL,
   QUICK_PILL,
   QUICK_PILL_GROW,
@@ -91,7 +91,9 @@ import {
       >
         @for (trip of tripAdjustments(); track trip.id) {
           @if (showPicker() && years()[$index]; as year) {
-            <span data-testid="pager-year" [class]="pagerYear" aria-hidden="true">{{ year }}</span>
+            <span data-testid="pager-year" [class]="pagerYear" aria-hidden="true">
+              @for (digit of digits(year); track $index) {<span>{{ digit }}</span>}
+            </span>
           }
           <button
             data-pager-pill
@@ -236,7 +238,7 @@ export class AdjustmentSelectorComponent {
   protected readonly pagerRow = PAGER_ROW;
   protected readonly pagerPills = PAGER_PILLS;
   protected readonly pagerStrip = PAGER_STRIP;
-  protected readonly pagerYear = PAGER_YEAR;
+  protected readonly pagerYear = PAGER_YEAR_VERTICAL;
   protected readonly pagerArrow = PAGER_ARROW;
   protected readonly pagerDivider = PAGER_DIVIDER;
   protected readonly pagerCalendar = PAGER_CALENDAR;
@@ -296,6 +298,11 @@ export class AdjustmentSelectorComponent {
   readonly nextYearValue = computed(
     () => [...this.tripYears()].reverse().find((y) => y > this.viewYear()) ?? null,
   );
+
+  /** A year's digits, stacked one per line in the strip. */
+  digits(year: number | string): string[] {
+    return String(year).split('');
+  }
 
   /** The strip names a trip by its first word ("Mayhem Tour Antwerp" → "Mayhem"); the calendar keeps it whole. */
   firstWord(title: string): string {

@@ -39,6 +39,13 @@ export const PAGER_STRIP =
 export const PAGER_YEAR = 'shrink-0 text-[12px] text-ink-3 tabular-nums';
 
 /**
+ * The trip strip's year: its digits stacked in a column (one element each, so the spacing doesn't
+ * depend on a font's vertical metrics) between two hairlines. Four lines of 10.5px fit a 44px pill.
+ */
+export const PAGER_YEAR_VERTICAL =
+  'flex shrink-0 flex-col items-center justify-center border-l border-r border-ink/20 px-1.5 text-[10px] font-medium leading-[1.05] text-ink-2 tabular-nums';
+
+/**
  * The step arrows: the calendar's 44px raised tile with a bold cream chevron, so they read as
  * tools beside the pills (the choices). Disabled, the whole tile fades and stays put on hover.
  */
