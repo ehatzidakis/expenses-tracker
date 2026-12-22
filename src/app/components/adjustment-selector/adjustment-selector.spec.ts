@@ -241,6 +241,14 @@ describe('AdjustmentSelectorComponent', () => {
     expect(labels[0].nextElementSibling?.textContent?.trim()).toBe('Berlin');
   });
 
+  it('turns the year labels on their side, reading upwards', async () => {
+    await setup(ADJUSTMENTS, 't1');
+
+    const classes = all('pager-year')[0].className;
+    expect(classes).toContain('[writing-mode:vertical-rl]');
+    expect(classes).toContain('rotate-180');
+  });
+
   it('changes nothing when swiped', async () => {
     await setup(ADJUSTMENTS, 't1');
     const emitted = followSelection();

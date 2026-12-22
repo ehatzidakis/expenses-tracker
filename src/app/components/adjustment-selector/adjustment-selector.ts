@@ -26,7 +26,7 @@ import {
   PAGER_PILLS,
   PAGER_ROW,
   PAGER_STRIP,
-  PAGER_YEAR,
+  PAGER_YEAR_VERTICAL,
   PICKER_PANEL,
   QUICK_PILL,
   QUICK_PILL_GROW,
@@ -236,7 +236,7 @@ export class AdjustmentSelectorComponent {
   protected readonly pagerRow = PAGER_ROW;
   protected readonly pagerPills = PAGER_PILLS;
   protected readonly pagerStrip = PAGER_STRIP;
-  protected readonly pagerYear = PAGER_YEAR;
+  protected readonly pagerYear = PAGER_YEAR_VERTICAL;
   protected readonly pagerArrow = PAGER_ARROW;
   protected readonly pagerDivider = PAGER_DIVIDER;
   protected readonly pagerCalendar = PAGER_CALENDAR;
