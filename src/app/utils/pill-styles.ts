@@ -43,7 +43,8 @@ export const PAGER_YEAR = 'shrink-0 text-[12px] text-ink-3 tabular-nums';
  * height, not its width. 10px keeps four digits within a pill's 44px.
  */
 export const PAGER_YEAR_VERTICAL =
-  'shrink-0 [writing-mode:vertical-rl] [text-orientation:upright] border-x border-ink/20 px-1.5 text-[10px] font-medium leading-none tracking-[-0.02em] text-ink-2 tabular-nums';
+  // Physical left/right (border-l/r, pl/pr): in vertical text, border-x and px fall on top and bottom.
+  'shrink-0 [writing-mode:vertical-rl] [text-orientation:upright] border-l border-r border-ink/20 pl-1.5 pr-1.5 text-[10px] font-medium leading-none text-ink-2 tabular-nums';
 
 /**
  * The step arrows: the calendar's 44px raised tile with a bold cream chevron, so they read as

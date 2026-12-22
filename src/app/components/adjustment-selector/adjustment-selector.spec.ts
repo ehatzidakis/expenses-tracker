@@ -248,7 +248,11 @@ describe('AdjustmentSelectorComponent', () => {
     expect(classes).toContain('[writing-mode:vertical-rl]');
     expect(classes).toContain('[text-orientation:upright]');
     expect(classes).not.toContain('rotate-180');
-    expect(classes).toContain('border-x');
+    // Physical sides: in vertical text, border-x/px would land on the top and bottom.
+    expect(classes).toContain('border-l');
+    expect(classes).toContain('border-r');
+    expect(classes).not.toContain('border-x');
+    expect(classes).not.toMatch(/\bpx-/);
   });
 
   it('changes nothing when swiped', async () => {
