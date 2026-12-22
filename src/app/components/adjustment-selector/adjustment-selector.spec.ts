@@ -96,6 +96,27 @@ describe('AdjustmentSelectorComponent', () => {
     await fixture.whenStable();
   });
 
+  it('names each trip in the strip by its first word, and in full in the calendar', async () => {
+    const named = [
+      trip('t1', 'Mayhem Tour Antwerp ‘25', '2026-08-01'),
+      trip('t2', '  Crete Trip ‘25', '2026-04-01'),
+      trip('t3', 'Rhodes', '2026-02-01'),
+      trip('t4', 'Berlin ‘26', '2025-10-01'),
+    ];
+    await setup(named, 't1');
+
+    expect(all('trip-pill-title').map((s) => s.textContent?.trim())).toEqual([
+      'Mayhem',
+      'Crete',
+      'Rhodes',
+      'Berlin',
+    ]);
+    expect(all('trip-pill')[0].getAttribute('title')).toBe('Mayhem Tour Antwerp ‘25');
+
+    await click(query('trip-picker-toggle'));
+    expect(tripItems()).toContain('Mayhem Tour Antwerp ‘25');
+  });
+
   it('shows the three newest trips between the arrows, with the calendar', async () => {
     await setup(ADJUSTMENTS, 't1');
 
