@@ -52,10 +52,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
     <section aria-labelledby="categories-heading">
       <div class="flex min-h-11 items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-1">
-          <app-category-scope-switch
-            [(scope)]="scope"
-            [label]="viewMode() === 'year' ? 'Years' : 'Trip categories'"
-          />
+          <app-category-scope-switch [(scope)]="scope" />
           @if (viewMode() === 'category') {
             <app-category-sort-menu
               [value]="sort()"

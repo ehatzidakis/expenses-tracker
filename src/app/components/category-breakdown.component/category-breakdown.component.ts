@@ -58,7 +58,6 @@ function readStoredSort(): CategorySort {
             <app-category-scope-switch
               [scope]="current"
               (scopeChange)="scope.set($event)"
-              [label]="viewMode() === 'month' && showMonthView() ? 'Months' : 'Monthly categories'"
             />
           } @else {
             <h2

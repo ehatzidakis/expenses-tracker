@@ -6,14 +6,14 @@ import { CategoryScope, CategoryScopeSwitchComponent } from './category-scope-sw
 @Component({
   standalone: true,
   imports: [CategoryScopeSwitchComponent],
-  template: `<app-category-scope-switch [(scope)]="scope" label="Monthly categories" />`,
+  template: `<app-category-scope-switch [(scope)]="scope" />`,
 })
 class HostComponent {
   readonly scope = signal<CategoryScope>('monthly');
 }
 
 describe('CategoryScopeSwitchComponent', () => {
-  it('shows its label in the heading and flips between monthly and trips', async () => {
+  it('always reads Monthly or Trips, whatever the grouping, and flips between them', async () => {
     const fixture = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
@@ -22,13 +22,13 @@ describe('CategoryScopeSwitchComponent', () => {
     // The visible words stay the start of the button's name (voice control, WCAG 2.5.3).
     expect(button.hasAttribute('aria-label')).toBe(false);
     expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Monthly categories, switch to trip categories',
+      'Monthly, switch to trips',
     );
 
     button.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.scope()).toBe('trips');
-    expect(button.textContent).toContain('switch to monthly categories');
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Trips, switch to monthly');
 
     button.click();
     await fixture.whenStable();

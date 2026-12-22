@@ -89,7 +89,7 @@ describe('CategoryBreakdownComponent', () => {
       'h2 button',
     ) as HTMLButtonElement;
 
-    expect(button.textContent).toContain('Monthly categories');
+    expect(button.textContent).toContain('Monthly');
     button.click();
     expect(scopes).toEqual(['trips']);
   });
