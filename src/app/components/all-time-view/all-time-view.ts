@@ -1,10 +1,12 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ExpenseStateService } from '../../services/expense-state.service';
 import { AdjustmentService } from '../../services/adjustment-service';
 import { OverviewCardComponent } from '../overview-card.component/overview-card.component';
 import { YearlyBreakdownEntry } from '../overview-card.component/overview-card.models';
 import { CategoryBreakdownComponent } from '../category-breakdown.component/category-breakdown.component';
 import { periodDate } from '../../utils/adjustment-period';
+import { TripCategoriesComponent } from '../trip-categories/trip-categories';
+import type { CategoryScope } from '../category-scope-switch/category-scope-switch';
 
 /**
  * Overview › All time: saved overall, spent in total and the breakdown by category or month,
@@ -13,7 +15,7 @@ import { periodDate } from '../../utils/adjustment-period';
 @Component({
   selector: 'app-all-time-view',
   standalone: true,
-  imports: [OverviewCardComponent, CategoryBreakdownComponent],
+  imports: [OverviewCardComponent, CategoryBreakdownComponent, TripCategoriesComponent],
   host: { class: 'flex flex-col gap-5' },
   template: `
     @if (state.expensesQuery.isPending()) {
@@ -45,11 +47,17 @@ import { periodDate } from '../../utils/adjustment-period';
         [dateRangeInfo]="state.dateRangeInfo()"
       />
 
-      <app-category-breakdown
-        [categories]="state.allTimeCategoryBreakdown()"
-        [months]="state.expensesQuery.data() ?? []"
-        [adjustments]="adjustmentsQuery.data() ?? []"
-      />
+      @if (categoryScope() === 'monthly') {
+        <app-category-breakdown
+          [categories]="state.allTimeCategoryBreakdown()"
+          [months]="state.expensesQuery.data() ?? []"
+          [adjustments]="adjustmentsQuery.data() ?? []"
+          [scope]="categoryScope()"
+          (scopeChange)="categoryScope.set($event ?? 'monthly')"
+        />
+      } @else {
+        <app-trip-categories [adjustments]="adjustments()" [(scope)]="categoryScope" />
+      }
     }
   `,
 })
@@ -59,7 +67,10 @@ export class AllTimeViewComponent {
 
   readonly adjustmentsQuery = this.adjustmentService.getAdjustmentsQuery();
 
-  private readonly adjustments = computed(() => this.adjustmentsQuery.data() ?? []);
+  protected readonly adjustments = computed(() => this.adjustmentsQuery.data() ?? []);
+
+  /** Which categories list shows below the card: monthly or trips. Kept for the visit only. */
+  readonly categoryScope = signal<CategoryScope>('monthly');
 
   readonly oneOffExpenses = computed(() =>
     this.adjustments()

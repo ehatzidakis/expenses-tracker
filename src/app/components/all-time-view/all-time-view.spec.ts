@@ -1,4 +1,4 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, input, model, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { AllTimeViewComponent } from './all-time-view';
@@ -11,6 +11,8 @@ import {
 } from '../../services/budget-settings.service';
 import { OverviewCardComponent } from '../overview-card.component/overview-card.component';
 import { CategoryBreakdownComponent } from '../category-breakdown.component/category-breakdown.component';
+import { TripCategoriesComponent } from '../trip-categories/trip-categories';
+import { By } from '@angular/platform-browser';
 import { Adjustment } from '../../models/adjustments.model';
 import { Expense } from '../../models/expenses.model';
 
@@ -30,11 +32,21 @@ class StubOverviewCard {
   readonly dateRangeInfo = input<unknown>(null);
 }
 
-@Component({ selector: 'app-category-breakdown', template: '' })
+@Component({
+  selector: 'app-category-breakdown',
+  template: `<button class="to-trips" (click)="scope.set('trips')"></button>`,
+})
 class StubCategoryBreakdown {
   readonly categories = input<unknown>([]);
   readonly months = input<unknown>([]);
   readonly adjustments = input<unknown>([]);
+  readonly scope = model<string | null>(null);
+}
+
+@Component({ selector: 'app-trip-categories', template: '' })
+class StubTripCategories {
+  readonly adjustments = input<Adjustment[]>([]);
+  readonly scope = model<string>('trips');
 }
 
 const monthName = (monthsAgo: number) => {
@@ -106,8 +118,10 @@ describe('AllTimeViewComponent', () => {
       ],
     })
       .overrideComponent(AllTimeViewComponent, {
-        remove: { imports: [OverviewCardComponent, CategoryBreakdownComponent] },
-        add: { imports: [StubOverviewCard, StubCategoryBreakdown] },
+        remove: {
+          imports: [OverviewCardComponent, CategoryBreakdownComponent, TripCategoriesComponent],
+        },
+        add: { imports: [StubOverviewCard, StubCategoryBreakdown, StubTripCategories] },
       })
       .compileComponents();
 
@@ -156,8 +170,10 @@ describe('AllTimeViewComponent', () => {
       ],
     })
       .overrideComponent(AllTimeViewComponent, {
-        remove: { imports: [OverviewCardComponent, CategoryBreakdownComponent] },
-        add: { imports: [StubOverviewCard, StubCategoryBreakdown] },
+        remove: {
+          imports: [OverviewCardComponent, CategoryBreakdownComponent, TripCategoriesComponent],
+        },
+        add: { imports: [StubOverviewCard, StubCategoryBreakdown, StubTripCategories] },
       })
       .compileComponents();
 
@@ -171,5 +187,63 @@ describe('AllTimeViewComponent', () => {
     expect(element.querySelector('.spent')?.textContent).toBe('300');
     expect(element.querySelector('.saved')?.textContent).toBe('2900');
     expect(state.selectedExpenseId()).toBe('1');
+  });
+
+  it('swaps the monthly categories for the trip categories when the heading switches', async () => {
+    const trips: Adjustment[] = [
+      {
+        id: 'trip',
+        title: 'Trip',
+        adjType: false,
+        amount: 400,
+        startDate: new Date(2025, 7, 1),
+        endDate: new Date(2025, 7, 5),
+        isTrip: true,
+      },
+    ];
+    await TestBed.configureTestingModule({
+      imports: [AllTimeViewComponent],
+      providers: [
+        {
+          provide: ExpenseService,
+          useValue: {
+            getExpensesQuery: () => ({
+              data: signal([month('1', monthName(1), 100)]),
+              isPending: signal(false),
+              isError: signal(false),
+            }),
+          },
+        },
+        {
+          provide: BudgetSettingsService,
+          useValue: { settings: signal(normalizeBudgetSettings()), getCategoryBudget: () => 280 },
+        },
+        {
+          provide: AdjustmentService,
+          useValue: { getAdjustmentsQuery: () => ({ data: signal(trips) }) },
+        },
+      ],
+    })
+      .overrideComponent(AllTimeViewComponent, {
+        remove: {
+          imports: [OverviewCardComponent, CategoryBreakdownComponent, TripCategoriesComponent],
+        },
+        add: { imports: [StubOverviewCard, StubCategoryBreakdown, StubTripCategories] },
+      })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(AllTimeViewComponent);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('app-category-breakdown')).not.toBeNull();
+    expect(element.querySelector('app-trip-categories')).toBeNull();
+
+    (element.querySelector('.to-trips') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('app-category-breakdown')).toBeNull();
+    const tripList = fixture.debugElement.query(By.directive(StubTripCategories));
+    expect(tripList.componentInstance.adjustments()).toEqual(trips);
   });
 });
