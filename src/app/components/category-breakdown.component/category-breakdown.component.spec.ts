@@ -72,6 +72,28 @@ describe('CategoryBreakdownComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('keeps the plain "Categories" heading when there is no scope to switch', () => {
+    fixture.detectChanges();
+    const heading = (fixture.nativeElement as HTMLElement).querySelector('h2');
+
+    expect(heading?.textContent?.trim()).toBe('Categories');
+    expect(heading?.querySelector('button')).toBeNull();
+  });
+
+  it('turns the heading into the monthly/trips switch when given a scope', async () => {
+    const scopes: string[] = [];
+    component.scope.subscribe((scope) => scopes.push(scope ?? 'none'));
+    fixture.componentRef.setInput('scope', 'monthly');
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector(
+      'h2 button',
+    ) as HTMLButtonElement;
+
+    expect(button.textContent).toContain('Monthly categories');
+    button.click();
+    expect(scopes).toEqual(['trips']);
+  });
+
   it('shows the budget left beside the heading, without the budget total', async () => {
     fixture.componentRef.setInput('categories', [
       { ...categories[0], amount: 25, budget: 110 },
