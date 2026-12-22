@@ -38,9 +38,12 @@ export const PAGER_STRIP =
 /** Where the strip passes into an older year. */
 export const PAGER_YEAR = 'shrink-0 text-[12px] text-ink-3 tabular-nums';
 
-/** The trip strip's year: on its side, reading upwards, so it takes a pill's height not its width. */
+/**
+ * The trip strip's year: its digits stacked upright between two hairlines, so it takes a pill's
+ * height, not its width. 10px keeps four digits within a pill's 44px.
+ */
 export const PAGER_YEAR_VERTICAL =
-  'shrink-0 [writing-mode:vertical-rl] rotate-180 text-[12px] font-medium tracking-wide text-ink-2 tabular-nums';
+  'shrink-0 [writing-mode:vertical-rl] [text-orientation:upright] border-x border-ink/20 px-1.5 text-[10px] font-medium leading-none tracking-[-0.02em] text-ink-2 tabular-nums';
 
 /**
  * The step arrows: the calendar's 44px raised tile with a bold cream chevron, so they read as
