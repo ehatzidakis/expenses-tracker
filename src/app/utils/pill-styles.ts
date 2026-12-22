@@ -39,12 +39,11 @@ export const PAGER_STRIP =
 export const PAGER_YEAR = 'shrink-0 text-[12px] text-ink-3 tabular-nums';
 
 /**
- * The trip strip's year: its digits stacked upright between two hairlines, so it takes a pill's
- * height, not its width. 10px keeps four digits within a pill's 44px.
+ * The trip strip's year: its digits stacked in a column (one element each, so the spacing doesn't
+ * depend on a font's vertical metrics) between two hairlines. Four lines of 10.5px fit a 44px pill.
  */
 export const PAGER_YEAR_VERTICAL =
-  // Physical left/right (border-l/r, pl/pr): in vertical text, border-x and px fall on top and bottom.
-  'shrink-0 [writing-mode:vertical-rl] [text-orientation:upright] border-l border-r border-ink/20 pl-1.5 pr-1.5 text-[10px] font-medium leading-none text-ink-2 tabular-nums';
+  'flex shrink-0 flex-col items-center justify-center border-l border-r border-ink/20 px-1.5 text-[10px] font-medium leading-[1.05] text-ink-2 tabular-nums';
 
 /**
  * The step arrows: the calendar's 44px raised tile with a bold cream chevron, so they read as

@@ -241,18 +241,16 @@ describe('AdjustmentSelectorComponent', () => {
     expect(labels[0].nextElementSibling?.textContent?.trim()).toBe('Berlin');
   });
 
-  it('stacks each year’s digits upright, between two vertical lines', async () => {
+  it('stacks each year’s digits in a column, between two vertical lines', async () => {
     await setup(ADJUSTMENTS, 't1');
+    const label = all('pager-year')[0];
 
-    const classes = all('pager-year')[0].className;
-    expect(classes).toContain('[writing-mode:vertical-rl]');
-    expect(classes).toContain('[text-orientation:upright]');
-    expect(classes).not.toContain('rotate-180');
-    // Physical sides: in vertical text, border-x/px would land on the top and bottom.
-    expect(classes).toContain('border-l');
-    expect(classes).toContain('border-r');
-    expect(classes).not.toContain('border-x');
-    expect(classes).not.toMatch(/\bpx-/);
+    // One element per digit, so the spacing doesn't depend on the font's vertical metrics.
+    expect(Array.from(label.children, (d) => d.textContent)).toEqual(['2', '0', '2', '5']);
+    expect(label.className).toContain('flex-col');
+    expect(label.className).not.toContain('writing-mode');
+    expect(label.className).toContain('border-l');
+    expect(label.className).toContain('border-r');
   });
 
   it('changes nothing when swiped', async () => {
