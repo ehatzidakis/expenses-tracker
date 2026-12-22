@@ -27,8 +27,9 @@ category totals, so all-time never re-reads transactions. Trips should do the sa
 
 ## Anti-goals
 
-- The monthly side must not change. In particular the Month grouping keeps showing each month's
-  full picture, including the trips and one-offs that end in it (`MonthBreakdownComponent`).
+- The monthly side must not change, apart from the start-date rule below. In particular the Month
+  grouping keeps showing each month's full picture, including its trips and one-offs
+  (`MonthBreakdownComponent`).
 - Trip category totals must never drift from the trip's transactions. A trip whose categories don't
   add up to its total is a bug.
 
@@ -157,9 +158,20 @@ YEARS ⌄                                    [ Category | Year ]
 
 ### Which year a trip belongs to
 
-A trip counts in the year it **ends** (`endDate`). That matches the "Review by year" figures in the
-summary card above and the Month grouping, which both place adjustments by end date, so the numbers
-on one page agree. *(Changed from the earlier "start year" suggestion for that reason.)*
+A trip counts in the year and month it **starts** (`startDate`), everywhere in the app. The user's
+rule. Single one-offs keep counting by end date for now; aligning them is left for later.
+
+Two existing places place trips by end date today and change with this work, so the numbers on the
+All time page agree:
+
+- **"Review by year"** in the summary card (`AllTimeViewComponent.yearlyBreakdown`): trips go by
+  `startDate.getFullYear()`; non-trip adjustments stay on `endDate`.
+- **Month grouping** (`MonthBreakdownComponent`): a trip is listed under, and nets against, the
+  month it starts; the date shown beside it is its start date. Non-trip adjustments stay on
+  `endDate`.
+
+Nothing else in the app places trips by date (Budget › Trips orders and labels years by
+`startDate` already; the One-offs page never shows trips).
 
 ## Left to the builder
 
