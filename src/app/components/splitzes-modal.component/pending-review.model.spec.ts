@@ -190,7 +190,37 @@ describe('groupPendingByCategory', () => {
 
     expect(groups.map((group) => group.category)).toEqual(['EatingOut', 'Supermarket', '']);
     expect(groups[1].items.map((item) => item.id)).toEqual(['a', 'd']);
-    expect(groups[1].total).toBe(22.4);
+    expect(groups[1].total).toBe(16);
     expect(groups[2].items.map((item) => item.id)).toEqual(['b']);
+  });
+
+  it('adds only my share of a split', () => {
+    const [group] = groupPendingByCategory([
+      pending({ id: 'a', amount: 20.63, isSplit: true, splitBy: [1], totalAmount: 41.26 }),
+      pending({ id: 'b', amount: 24, totalAmount: 24 }),
+      pending({ id: 'c', amount: 15, totalAmount: 15 }),
+    ]);
+    expect(group.total).toBe(59.63);
+  });
+
+  it('adds my custom share', () => {
+    const [group] = groupPendingByCategory([
+      pending({
+        amount: 8,
+        totalAmount: 12,
+        isSplit: true,
+        splitType: 'custom',
+        splitBy: [1],
+        customSplitAmounts: { me: 8, 1: 4 },
+      }),
+    ]);
+    expect(group.total).toBe(8);
+  });
+
+  it('adds half of a kiosk item, which stores the full bill as its amount', () => {
+    const [group] = groupPendingByCategory([
+      pending({ sourceRole: 'kiosk', isSplit: false, amount: 10.01, totalAmount: 10.01 }),
+    ]);
+    expect(group.total).toBe(5.01);
   });
 });

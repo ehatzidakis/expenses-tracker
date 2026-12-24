@@ -7,6 +7,7 @@ import {
 import {
   groupPendingByCategory,
   isAwaitingKiosk,
+  pendingMyShare,
   pendingSourceLabel,
   pendingStatusLabel,
 } from './pending-review.model';
@@ -128,11 +129,21 @@ import { SensitiveDirective } from '../../utils/sensitive.directive';
                         </span>
                       </span>
                       <span class="flex shrink-0 items-center gap-2">
-                        <span
-                          class="text-[13px] font-medium text-ink tabular-nums"
-                          appSensitive="xs"
-                        >
-                          €{{ totalAmount(pending) | number: '1.2-2' }}
+                        <span class="pending-amount text-right">
+                          <span
+                            class="block text-[13px] font-medium text-ink tabular-nums"
+                            appSensitive="xs"
+                          >
+                            €{{ myShare(pending) | number: '1.2-2' }}
+                          </span>
+                          @if (pending.isSplit || pending.sourceRole === 'kiosk') {
+                            <span
+                              class="mt-0.5 block text-[12px] text-ink-3 tabular-nums"
+                              appSensitive="xs"
+                            >
+                              of €{{ totalAmount(pending) | number: '1.2-2' }}
+                            </span>
+                          }
                         </span>
                         <svg
                           class="size-4 text-ink-3"
@@ -167,6 +178,7 @@ export class PendingTransactionListComponent {
   readonly select = output<PendingTransaction>();
   readonly refresh = output<void>();
 
+  readonly myShare = pendingMyShare;
   readonly totalAmount = getPendingTransactionTotalAmount;
   readonly sourceLabel = pendingSourceLabel;
   readonly statusLabel = pendingStatusLabel;
