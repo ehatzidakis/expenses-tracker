@@ -1,13 +1,11 @@
 import { computed, inject, Signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
-import {
-  getPendingTransactionTotalAmount,
-  TransactionService,
-} from '../../services/transaction-service';
-import { needsAdminAttention } from './pending-review.model';
+import { TransactionService } from '../../services/transaction-service';
+import { needsAdminAttention, pendingMyShare } from './pending-review.model';
 
 export interface PendingAttention {
   count: number;
+  /** My share of the items, not their full bills. */
   total: number;
 }
 
@@ -24,7 +22,7 @@ export function injectPendingAttention(): Signal<PendingAttention> {
     const items = (pendingQuery.data() ?? []).filter(needsAdminAttention);
     return {
       count: items.length,
-      total: items.reduce((sum, item) => sum + getPendingTransactionTotalAmount(item), 0),
+      total: items.reduce((sum, item) => sum + pendingMyShare(item), 0),
     };
   });
 }

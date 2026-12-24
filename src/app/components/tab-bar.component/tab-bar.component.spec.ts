@@ -76,7 +76,8 @@ describe('TabBarComponent', () => {
   });
 
   it('counts only what waits for review on the Splitz tab', () => {
-    expect(component.attention()).toEqual({ count: 2, total: 10.5 });
+    // Half of the kiosk's 4, plus the declined request in full.
+    expect(component.attention()).toEqual({ count: 2, total: 8.5 });
     const splitz = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav button')).find((b) =>
       b.textContent?.includes('Splitz'),
     );

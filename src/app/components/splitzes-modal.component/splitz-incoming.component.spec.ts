@@ -39,6 +39,30 @@ describe('SplitzIncomingComponent', () => {
     expect(getPendingTransactionsQuery).toHaveBeenCalledWith({ refetchInterval: 30_000 });
   });
 
+  it('shows my share of a split with the full bill under it, and only the amount otherwise', () => {
+    data.set([
+      {
+        ...item,
+        id: 'split',
+        date: '2027-01-09',
+        sourceRole: 'admin',
+        amount: 20.63,
+        isSplit: true,
+        paidBy: 'me',
+        splitBy: [1],
+        totalAmount: 41.26,
+      },
+      { ...item, id: 'mine', date: '2027-01-14', sourceRole: 'admin', amount: 24 },
+      { ...item, id: 'kiosk', date: '2027-01-24', amount: 15 },
+    ]);
+    fixture.detectChanges();
+
+    const amounts = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.pending-amount'),
+    ).map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
+    expect(amounts).toEqual(['€20.63 of €41.26', '€24.00', '€7.50 of €15.00']);
+  });
+
   it('keeps the list when a background reload fails', () => {
     isError.set(true);
     fixture.detectChanges();

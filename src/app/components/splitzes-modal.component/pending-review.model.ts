@@ -1,4 +1,5 @@
 import { PEOPLE } from '../../models/splitz.model';
+import { computeSplit } from '../../services/splitz.service';
 import {
   getPendingTransactionTotalAmount,
   NewTransactionInput,
@@ -78,10 +79,22 @@ export function pendingStatusLabel(pending: PendingTransaction): string | null {
   }
 }
 
+/**
+ * What accepting the item as it stands would add to my spending. Admin items already store my
+ * share as `amount`; kiosk items store the full bill and get the default split on review.
+ */
+export function pendingMyShare(pending: PendingTransaction): number {
+  if (pending.sourceRole !== 'kiosk') return Number(pending.amount) || 0;
+  const { paidBy, splitBy } = normalizePendingForReview(pending);
+  return computeSplit(getPendingTransactionTotalAmount(pending), paidBy ?? 'me', splitBy ?? [])
+    .myShare;
+}
+
 export interface PendingCategoryGroup {
   /** The stored category name, or '' when it has none. */
   category: string;
   items: PendingTransaction[];
+  /** My share of the group's items, not their full bills. */
   total: number;
 }
 
@@ -101,7 +114,7 @@ export function groupPendingByCategory(
       groups.set(category, group);
     }
     group.items.push(item);
-    group.total += getPendingTransactionTotalAmount(item);
+    group.total += pendingMyShare(item);
   }
 
   return [...groups.values()]
