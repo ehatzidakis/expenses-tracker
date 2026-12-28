@@ -201,6 +201,9 @@ function change(now: number | null, before: number | null | undefined): number |
                   {{ y.perDay | number: '1.1-1' }} a day
                   @if (y.totalCost !== null) {
                     · <span appSensitive="xs">€{{ y.totalCost | number: '1.0-0' }}</span>
+                    @if (y.totalDays < y.days) {
+                      for {{ y.totalDays }} of {{ y.days }} days
+                    }
                   }
                 </p>
               </div>
@@ -357,7 +360,9 @@ export class ElectricityPageComponent {
   });
   protected readonly priceChange = computed(() => {
     const year = this.year();
-    return year && change(year.now.powerPrice, year.before?.powerPrice);
+    // A few priced bills can't stand for a whole year, so both years need every price.
+    const known = [year?.now, year?.before].every((y) => y && y.powerDays === y.days);
+    return year && known ? change(year.now.powerPrice, year.before?.powerPrice) : null;
   });
 
   /** The tapped bill, or the newest one. */

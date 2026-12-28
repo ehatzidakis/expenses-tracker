@@ -97,6 +97,10 @@ describe('ElectricityBillFormComponent', () => {
     ['bill-to', '2020-02-10', 'before the first day'],
     ['bill-kwh', '0', 'kWh'],
     ['bill-kwh', 'abc', 'kWh'],
+    ['bill-kwh', '1.250', 'plain number'],
+    ['bill-total', '1.234,56', 'plain number'],
+    ['bill-to', '2021-03-31', '396 days'],
+    ['bill-to', '2999-03-31', 'in the future'],
     ['bill-power', 'abc', 'number'],
     ['bill-power', '99', 'more than the whole bill'],
     ['bill-provider', '  ', 'provider'],
@@ -111,6 +115,14 @@ describe('ElectricityBillFormComponent', () => {
     await submit();
     expect(service.add).not.toHaveBeenCalled();
     expect(el.textContent).toContain(message);
+  });
+
+  it('allows a four-month bill', async () => {
+    await render(null);
+    await type('bill-to', '2020-07-01');
+    await type('bill-kwh', '1250');
+    await submit();
+    expect(service.add).toHaveBeenCalled();
   });
 
   it('allows a bill that starts the day the last one ends', async () => {

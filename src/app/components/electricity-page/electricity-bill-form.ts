@@ -7,7 +7,7 @@ import { TransactionService } from '../../services/transaction-service';
 import { shortDate } from '../../utils/confirm-text';
 import { shiftDateInputValue } from '../../utils/date-step';
 import { normalizeDecimalInput } from '../../utils/decimal-input';
-import { dateRange, overlapping, programName } from '../../utils/electricity';
+import { dateRange, daysBetween, overlapping, programName } from '../../utils/electricity';
 import {
   BUTTON_PRIMARY,
   FIELD,
@@ -18,6 +18,7 @@ import {
 } from '../../utils/pill-styles';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { DateStepperComponent } from '../date-stepper/date-stepper.component';
+import { todayDateInputValue } from '../create-transaction.component/create-transaction.models';
 import { EditFormShellComponent } from '../edit-form/edit-form-shell.component';
 
 /** The form as typed: numbers stay text until they are saved. */
@@ -31,9 +32,16 @@ interface Draft {
   program: string;
 }
 
-/** '' is null (unknown); anything that isn't a plain number of 0 or more is NaN. */
+/** Longer than any real bill (some cover four months), so the year is probably wrong. */
+const MAX_DAYS = 200;
+
+/**
+ * '' is null (unknown); anything that isn't a plain number of 0 or more is NaN. So is a number
+ * with thousands separators ("1.250", "1.234,56"), which would otherwise be read as 1.25.
+ */
 function parseNumber(text: string): number | null {
   if (!text.trim()) return null;
+  if (/[.,]\d{3}$|[.,].*[.,]/.test(text.trim())) return NaN;
   const value = Number(normalizeDecimalInput(text));
   return value >= 0 ? value : NaN;
 }
@@ -262,16 +270,20 @@ export class ElectricityBillFormComponent implements OnInit {
     if (!draft.to) errors.to = 'Pick the last day';
     else if (draft.from && draft.to < draft.from) {
       errors.to = "The last day can't be before the first day";
+    } else if (draft.to > todayDateInputValue()) {
+      errors.to = "The last day can't be in the future";
+    } else if (draft.from && daysBetween(draft.from, draft.to) > MAX_DAYS) {
+      errors.to = `That's ${daysBetween(draft.from, draft.to)} days. Check the year`;
     } else if (draft.from) {
       const other = overlapping({ id: this.bill()?.id, from: draft.from, to: draft.to }, this.bills());
       if (other) errors.to = `These dates overlap the bill for ${dateRange(other.from, other.to)}`;
     }
 
-    if (!((parseNumber(draft.kwh) ?? 0) > 0)) errors.kwh = 'Enter the kWh, above 0';
+    if (!((parseNumber(draft.kwh) ?? 0) > 0)) errors.kwh = 'Enter the kWh as a plain number above 0, like 1250';
     const power = parseNumber(draft.power);
     const total = parseNumber(draft.total);
-    if (Number.isNaN(power)) errors.power = 'Enter a number, or leave it blank';
-    if (Number.isNaN(total)) errors.total = 'Enter a number, or leave it blank';
+    if (Number.isNaN(power)) errors.power = 'Enter a plain number like 1250.50, or leave it blank';
+    if (Number.isNaN(total)) errors.total = 'Enter a plain number like 1250.50, or leave it blank';
     if (power !== null && total !== null && power > total) {
       errors.power = "Power can't cost more than the whole bill";
     }

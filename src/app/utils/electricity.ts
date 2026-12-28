@@ -27,6 +27,9 @@ export interface PeriodFigures {
   powerPrice: number | null;
   allInPrice: number | null;
   totalCost: number | null;
+  /** How many of the days have a bill whose power price, or whole cost, is known. */
+  powerDays: number;
+  totalDays: number;
 }
 
 export interface YearFigures extends PeriodFigures {
@@ -85,22 +88,29 @@ export function billViews(bills: ElectricityBill[]): BillView[] {
     });
 }
 
+/** The days from one date to another, both counted. */
+export function daysBetween(from: string, to: string): number {
+  return dayNumber(to) - dayNumber(from) + 1;
+}
+
 /** Sums the given shares (0–1) of the given bills. */
 function sum(parts: { bill: BillView; share: number }[]): PeriodFigures {
   let days = 0;
   let kwh = 0;
-  const power = { cost: 0, kwh: 0 };
-  const total = { cost: 0, kwh: 0 };
+  const power = { cost: 0, kwh: 0, days: 0 };
+  const total = { cost: 0, kwh: 0, days: 0 };
   for (const { bill, share } of parts) {
     days += bill.days * share;
     kwh += bill.kwh * share;
     if (bill.powerCost !== null) {
       power.cost += bill.powerCost * share;
       power.kwh += bill.kwh * share;
+      power.days += bill.days * share;
     }
     if (bill.totalCost !== null) {
       total.cost += bill.totalCost * share;
       total.kwh += bill.kwh * share;
+      total.days += bill.days * share;
     }
   }
   return {
@@ -110,6 +120,8 @@ function sum(parts: { bill: BillView; share: number }[]): PeriodFigures {
     powerPrice: power.kwh > 0 ? power.cost / power.kwh : null,
     allInPrice: total.kwh > 0 ? total.cost / total.kwh : null,
     totalCost: total.kwh > 0 ? total.cost : null,
+    powerDays: Math.round(power.days),
+    totalDays: Math.round(total.days),
   };
 }
 
@@ -148,7 +160,11 @@ export function lastTwelveMonths(
 /** One row per calendar year, newest first. */
 export function byYear(bills: BillView[]): YearFigures[] {
   const years = new Set(
-    bills.flatMap((bill) => [Number(bill.from.slice(0, 4)), Number(dateOf(lastDay(bill)).slice(0, 4))]),
+    bills.flatMap((bill) => {
+      const first = Number(bill.from.slice(0, 4));
+      const last = Number(dateOf(lastDay(bill)).slice(0, 4));
+      return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    }),
   );
   return [...years]
     .sort((a, b) => b - a)

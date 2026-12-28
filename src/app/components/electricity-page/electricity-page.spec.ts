@@ -106,6 +106,24 @@ describe('ElectricityPageComponent', () => {
     expect(el.querySelector('.year-row')?.textContent).toMatch(/1 Jan.*29 Feb/);
   });
 
+  it("says how many days a year's cost covers when a bill's total is unknown", async () => {
+    await render([BILLS[0], { ...BILLS[1], totalCost: null }]);
+    expect(el.querySelector('.year-row')?.textContent).toMatch(/€62\s+for 31 of 60 days/);
+  });
+
+  it('compares prices with the year before only when every bill in both has one', async () => {
+    const years = (first: number | null) => [
+      bill('2020-01-02', '2020-06-30', { powerCost: first }),
+      bill('2020-07-01', '2020-12-31'),
+      bill('2021-01-01', '2021-12-31', { powerCost: 62 }),
+    ];
+    await render(years(31));
+    expect(el.textContent!.match(/than the year before/g)).toHaveLength(2);
+    query.data.set(years(null));
+    await fixture.whenStable();
+    expect(el.textContent!.match(/than the year before/g)).toHaveLength(1);
+  });
+
   it('explains itself with no bills, and still offers to add one', async () => {
     await render([]);
     expect(el.textContent).toContain('No bills yet');

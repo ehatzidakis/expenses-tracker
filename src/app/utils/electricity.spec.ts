@@ -85,7 +85,33 @@ describe('figuresBetween', () => {
   });
 });
 
+describe('how much of a period has a known price', () => {
+  it('counts the days behind the cost and the power price', () => {
+    const views = billViews([
+      bill('2020-01-01', '2020-01-10', 100, { powerCost: 10 }),
+      bill('2020-01-11', '2020-01-30', 200, { totalCost: 40 }),
+    ]);
+    expect(figuresBetween(views, '2020-01-01', '2020-01-30')).toMatchObject({
+      days: 30,
+      powerDays: 10,
+      totalDays: 20,
+    });
+  });
+});
+
 describe('byYear', () => {
+  it('keeps a year that one long bill covers from end to end', () => {
+    const years = byYear(billViews([bill('2019-12-01', '2021-01-31', 1000)]));
+    expect(years.map((y) => y.year)).toEqual([2021, 2020, 2019]);
+  });
+
+  it('leaves out years with no bills between others', () => {
+    const years = byYear(
+      billViews([bill('2018-01-01', '2018-01-31', 1), bill('2020-01-01', '2020-01-31', 1)]),
+    );
+    expect(years.map((y) => y.year)).toEqual([2020, 2018]);
+  });
+
   it('splits a bill that crosses New Year by its days, newest year first', () => {
     const years = byYear(billViews([bill('2020-12-22', '2021-01-10', 200)]));
     expect(years.map((y) => [y.year, Math.round(y.kwh)])).toEqual([
