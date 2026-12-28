@@ -7,15 +7,8 @@ import { TransactionService } from '../../services/transaction-service';
 import { shortDate } from '../../utils/confirm-text';
 import { shiftDateInputValue } from '../../utils/date-step';
 import { normalizeDecimalInput } from '../../utils/decimal-input';
-import { dateRange, daysBetween, overlapping, programName } from '../../utils/electricity';
-import {
-  BUTTON_PRIMARY,
-  FIELD,
-  FIELD_ERROR,
-  FIELD_LABEL,
-  IDLE_PILL,
-  PILL_BASE,
-} from '../../utils/pill-styles';
+import { dateRange, daysBetween, overlapping } from '../../utils/electricity';
+import { BUTTON_PRIMARY, FIELD, FIELD_ERROR, FIELD_LABEL } from '../../utils/pill-styles';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { DateStepperComponent } from '../date-stepper/date-stepper.component';
 import { todayDateInputValue } from '../create-transaction.component/create-transaction.models';
@@ -150,19 +143,6 @@ function parseNumber(text: string): number | null {
         </button>
       }
 
-      @if (programs().length) {
-        <div role="group" aria-label="Earlier programs" class="flex flex-wrap gap-2">
-          @for (item of programs(); track name(item)) {
-            <button
-              type="button"
-              [class]="pill"
-              (click)="patch({ provider: item.provider, program: item.program })"
-            >
-              {{ name(item) }}
-            </button>
-          }
-        </div>
-      }
       <div class="grid grid-cols-2 gap-3">
         <div class="space-y-1.5">
           <label for="bill-provider" [class]="fieldLabel">Provider</label>
@@ -210,9 +190,7 @@ export class ElectricityBillFormComponent implements OnInit {
   protected readonly fieldLabel = FIELD_LABEL;
   protected readonly fieldError = FIELD_ERROR;
   protected readonly primary = BUTTON_PRIMARY;
-  protected readonly pill = `${PILL_BASE} ${IDLE_PILL}`;
   protected readonly date = shortDate;
-  protected readonly name = programName;
   protected readonly dayFields = [
     { key: 'from', id: 'bill-from', label: 'First day' },
     { key: 'to', id: 'bill-to', label: 'Last day' },
@@ -257,11 +235,6 @@ export class ElectricityBillFormComponent implements OnInit {
     const bill = this.bill();
     return bill ? `The bill for ${dateRange(bill.from, bill.to)} will be removed. This can't be undone.` : '';
   });
-
-  /** Earlier provider and program pairs, the most recent first. */
-  protected readonly programs = computed(() => [
-    ...new Map([...this.bills()].reverse().map((bill) => [programName(bill), bill])).values(),
-  ]);
 
   private readonly errors = computed<Partial<Record<keyof Draft, string>>>(() => {
     const draft = this.draft();

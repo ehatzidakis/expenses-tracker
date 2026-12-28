@@ -192,10 +192,9 @@ describe('ElectricityBillFormComponent', () => {
     expect(el.querySelector('[role=alert]')).toBeNull();
   });
 
-  it('fills provider and program from an earlier one', async () => {
+  it("doesn't offer earlier programs as buttons", async () => {
     await render(null);
-    button('Alpha · Fixed')!.click();
-    await fixture.whenStable();
-    expect([value('bill-provider'), value('bill-program')]).toEqual(['Alpha', 'Fixed']);
+    expect(button('Alpha · Fixed')).toBeUndefined();
+    expect(button('Beta · Online')).toBeUndefined();
   });
 });
