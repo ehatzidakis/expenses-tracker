@@ -37,6 +37,7 @@ Built around one household's real routine rather than generic finance software: 
 
 - **Money:** euros, shown as `€` with two decimals.
 - **Categories:** a fixed set stored as counters on one document per month (Supermarket, Medical, Personal, EatingOut, Utilities, Takeaway, Tickets, Gaming, Cats, Travel, Subscriptions, Gym), plus `TotalWage`.
+- **Electricity bills:** kept in their own collection (`electricityBills`: dates, kWh, power cost, whole bill, provider, program), for the whole household and as far back as they go. No month, budget, average or Splitz figure reads them. Opened from Overview › Typical costs › Energy.
 - **Terminology used in the product:** transactions; one-offs and trips (stored as "adjustments"; trips can be open or closed for new transactions); Splitzes (split debts and settlements); Incoming / pending review (queue of kiosk submissions and out-of-month admin entries, including transactions edited into a later month, shown in Splitzes); kiosk; requests (admin to kiosk); stealth mode (hides amounts, optional passcode); budgets; wage; saved.
 - **Stack:** Angular 22 standalone components, signals, zoneless; TanStack Query; Tailwind 4; Vitest. No Angular Router: tabs are a signal.
 - **Roles:** admin is a hard-coded UID; everyone else is kiosk. Access control is currently client-side (backlog FIX-6).

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
@@ -6,6 +6,7 @@ import { OverviewPageComponent } from './overview-page';
 import { ExpenseStateService } from '../../services/expense-state.service';
 import { BudgetSettingsService } from '../../services/budget-settings.service';
 import { AllTimeViewComponent } from '../all-time-view/all-time-view';
+import { ElectricityPageComponent } from '../electricity-page/electricity-page';
 import { UtilitySumComponent } from '../utility-sum-component/utility-sum-component';
 import { CategoryAverageComponent } from '../category-average/category-average';
 import { Expense } from '../../models/expenses.model';
@@ -13,8 +14,21 @@ import { Expense } from '../../models/expenses.model';
 @Component({ selector: 'app-all-time-view', template: '<p>all-time-stub</p>' })
 class StubAllTime {}
 
-@Component({ selector: 'app-utility-sum', template: '' })
-class StubUtilitySum {}
+@Component({
+  selector: 'app-utility-sum',
+  template: '<button (click)="openElectricity.emit()">energy-stub</button>',
+})
+class StubUtilitySum {
+  openElectricity = output<void>();
+}
+
+@Component({
+  selector: 'app-electricity-page',
+  template: 'electricity-stub <button (click)="back.emit()">back-stub</button>',
+})
+class StubElectricity {
+  back = output<void>();
+}
 
 @Component({ selector: 'app-category-average', template: '' })
 class StubCategoryAverage {}
@@ -72,8 +86,15 @@ async function render(
     ],
   })
     .overrideComponent(OverviewPageComponent, {
-      remove: { imports: [AllTimeViewComponent, UtilitySumComponent, CategoryAverageComponent] },
-      add: { imports: [StubAllTime, StubUtilitySum, StubCategoryAverage] },
+      remove: {
+        imports: [
+          AllTimeViewComponent,
+          UtilitySumComponent,
+          CategoryAverageComponent,
+          ElectricityPageComponent,
+        ],
+      },
+      add: { imports: [StubAllTime, StubUtilitySum, StubCategoryAverage, StubElectricity] },
     })
     .compileComponents();
 
@@ -158,5 +179,22 @@ describe('OverviewPageComponent', () => {
     await open(fixture, 'Trends');
 
     expect(text(fixture)).toContain('Averages appear once a month in this range has finished.');
+  });
+});
+
+describe('Electricity page', () => {
+  it('replaces the Overview tabs, and Back returns to Typical costs', async () => {
+    window.scrollTo = vi.fn() as never;
+    const fixture = await render(THREE_MONTHS);
+    fixture.componentInstance.section.set('costs');
+    await fixture.whenStable();
+    buttons(fixture).find((b) => b.textContent?.includes('energy-stub'))!.click();
+    await fixture.whenStable();
+    expect(text(fixture)).toContain('electricity-stub');
+    expect(text(fixture)).not.toContain('All time');
+
+    buttons(fixture).find((b) => b.textContent?.includes('back-stub'))!.click();
+    await fixture.whenStable();
+    expect(text(fixture)).toContain('energy-stub');
   });
 });
