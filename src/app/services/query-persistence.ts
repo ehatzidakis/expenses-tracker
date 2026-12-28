@@ -23,6 +23,7 @@ const PERSISTED_QUERY_ROOTS = new Set([
   'adjustments',
   'splitTransactions',
   'splitzSettlementHistory',
+  'electricityBills',
 ]);
 
 export function isPersistedQuery(query: Query): boolean {

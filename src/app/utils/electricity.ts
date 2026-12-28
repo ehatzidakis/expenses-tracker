@@ -1,0 +1,209 @@
+import { ElectricityBill } from '../models/electricity.model';
+
+const DAY_MS = 86_400_000;
+const YEAR_DAYS = 365;
+
+/** A bill with everything the page works out from it. */
+export interface BillView extends ElectricityBill {
+  days: number;
+  perDay: number;
+  /** € per kWh for the energy alone. */
+  powerPrice: number | null;
+  /** The whole bill minus the energy. */
+  otherCost: number | null;
+  /** The month (0–11) and year of the bill's middle day: what the bill is called on the chart. */
+  month: number;
+  year: number;
+}
+
+/** Totals over a stretch of days. A price is null when no bill in it has that price. */
+export interface PeriodFigures {
+  /** Days that have a bill, not the length of the stretch. */
+  days: number;
+  kwh: number;
+  perDay: number;
+  /** € per kWh, over only the kWh whose price is known. */
+  powerPrice: number | null;
+  allInPrice: number | null;
+  totalCost: number | null;
+}
+
+export interface YearFigures extends PeriodFigures {
+  year: number;
+  from: string;
+  to: string;
+  /** Every day of the year has a bill. */
+  complete: boolean;
+}
+
+export interface ProgramFigures extends PeriodFigures {
+  provider: string;
+  program: string;
+  from: string;
+  to: string;
+  count: number;
+}
+
+/** 'YYYY-MM-DD' as a day number. Date-only strings parse as UTC, so clock changes can't shift it. */
+function dayNumber(date: string): number {
+  return Date.parse(date) / DAY_MS;
+}
+
+function dateOf(day: number): string {
+  return new Date(day * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** The bill's last day that is its own: some providers print the next bill's first day as its end. */
+function lastDay(bill: BillView): number {
+  return dayNumber(bill.from) + bill.days - 1;
+}
+
+/** The bills with their worked-out figures, oldest first. */
+export function billViews(bills: ElectricityBill[]): BillView[] {
+  const starts = new Set(bills.map((bill) => bill.from));
+  return [...bills]
+    .sort((a, b) => a.from.localeCompare(b.from))
+    .map((bill) => {
+      const first = dayNumber(bill.from);
+      const last = dayNumber(bill.to);
+      const shared = bill.to !== bill.from && starts.has(bill.to);
+      const days = last - first + (shared ? 0 : 1);
+      const middle = new Date(Math.floor((first + last) / 2) * DAY_MS);
+      return {
+        ...bill,
+        days,
+        perDay: bill.kwh / days,
+        powerPrice: bill.powerCost === null ? null : bill.powerCost / bill.kwh,
+        otherCost:
+          bill.powerCost === null || bill.totalCost === null
+            ? null
+            : bill.totalCost - bill.powerCost,
+        month: middle.getUTCMonth(),
+        year: middle.getUTCFullYear(),
+      };
+    });
+}
+
+/** Sums the given shares (0–1) of the given bills. */
+function sum(parts: { bill: BillView; share: number }[]): PeriodFigures {
+  let days = 0;
+  let kwh = 0;
+  const power = { cost: 0, kwh: 0 };
+  const total = { cost: 0, kwh: 0 };
+  for (const { bill, share } of parts) {
+    days += bill.days * share;
+    kwh += bill.kwh * share;
+    if (bill.powerCost !== null) {
+      power.cost += bill.powerCost * share;
+      power.kwh += bill.kwh * share;
+    }
+    if (bill.totalCost !== null) {
+      total.cost += bill.totalCost * share;
+      total.kwh += bill.kwh * share;
+    }
+  }
+  return {
+    days: Math.round(days),
+    kwh,
+    perDay: kwh / days,
+    powerPrice: power.kwh > 0 ? power.cost / power.kwh : null,
+    allInPrice: total.kwh > 0 ? total.cost / total.kwh : null,
+    totalCost: total.kwh > 0 ? total.cost : null,
+  };
+}
+
+/** Each bill's part inside the two dates (both included), spread evenly over the bill's days. */
+function partsBetween(bills: BillView[], from: string, to: string) {
+  const start = dayNumber(from);
+  const end = dayNumber(to);
+  return bills
+    .map((bill) => {
+      const first = Math.max(start, dayNumber(bill.from));
+      const last = Math.min(end, lastDay(bill));
+      return { bill, first, last, share: (last - first + 1) / bill.days };
+    })
+    .filter((part) => part.share > 0);
+}
+
+export function figuresBetween(bills: BillView[], from: string, to: string): PeriodFigures | null {
+  const parts = partsBetween(bills, from, to);
+  return parts.length ? sum(parts) : null;
+}
+
+/** The 365 days ending with the newest bill, and the 365 before when bills cover all of them. */
+export function lastTwelveMonths(
+  bills: BillView[],
+): { now: PeriodFigures; before: PeriodFigures | null } | null {
+  if (!bills.length) return null;
+  const end = Math.max(...bills.map(lastDay));
+  const window = (last: number) =>
+    figuresBetween(bills, dateOf(last - YEAR_DAYS + 1), dateOf(last));
+  const now = window(end);
+  const before = window(end - YEAR_DAYS);
+  if (!now) return null;
+  return { now, before: before?.days === YEAR_DAYS && now.days === YEAR_DAYS ? before : null };
+}
+
+/** One row per calendar year, newest first. */
+export function byYear(bills: BillView[]): YearFigures[] {
+  const years = new Set(
+    bills.flatMap((bill) => [Number(bill.from.slice(0, 4)), Number(dateOf(lastDay(bill)).slice(0, 4))]),
+  );
+  return [...years]
+    .sort((a, b) => b - a)
+    .map((year) => {
+      const parts = partsBetween(bills, `${year}-01-01`, `${year}-12-31`);
+      const figures = sum(parts);
+      const length = dayNumber(`${year}-12-31`) - dayNumber(`${year}-01-01`) + 1;
+      return {
+        ...figures,
+        year,
+        from: dateOf(Math.min(...parts.map((part) => part.first))),
+        to: dateOf(Math.max(...parts.map((part) => part.last))),
+        complete: figures.days === length,
+      };
+    });
+}
+
+/** One row per provider and program, the most recent first. */
+export function byProgram(bills: BillView[]): ProgramFigures[] {
+  const groups = new Map<string, BillView[]>();
+  for (const bill of bills) {
+    const key = JSON.stringify([bill.provider, bill.program]);
+    groups.set(key, [...(groups.get(key) ?? []), bill]);
+  }
+  return [...groups.values()]
+    .map((group) => ({
+      ...sum(group.map((bill) => ({ bill, share: 1 }))),
+      provider: group[0].provider,
+      program: group[0].program,
+      from: group[0].from,
+      to: group[group.length - 1].to,
+      count: group.length,
+    }))
+    .sort((a, b) => b.to.localeCompare(a.to));
+}
+
+/** The first other bill these dates overlap. Sharing one boundary day is fine: some providers do. */
+export function overlapping<T extends ElectricityBill>(
+  bill: { id?: string; from: string; to: string },
+  bills: T[],
+): T | null {
+  return (
+    bills.find((other) => {
+      if (other.id === bill.id) return false;
+      const sameDates = bill.from === other.from && bill.to === other.to;
+      return sameDates || (bill.from < other.to && other.from < bill.to);
+    }) ?? null
+  );
+}
+
+const PROVIDER_COLORS = ['var(--color-provider-1)', 'var(--color-provider-2)'];
+/** Later providers share one neutral: a made-up hue could be mistaken for another provider's. */
+const OTHER_PROVIDER = 'var(--color-ink-4)';
+
+/** Each provider's chart colour, fixed by the order they first appear in the full list of bills. */
+export function providerColors(bills: BillView[]): Map<string, string> {
+  const names = [...new Set(bills.map((bill) => bill.provider))];
+  return new Map(names.map((name, i) => [name, PROVIDER_COLORS[i] ?? OTHER_PROVIDER]));
+}

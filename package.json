@@ -3,12 +3,12 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "prestart": "node scripts/write-version.js",
+    "prestart": "node scripts/write-version.js && node scripts/write-electricity-bills.js",
     "start": "ng serve --host 0.0.0.0 --port 3000",
     "prebuild": "node scripts/write-version.js && node scripts/write-environment.js",
     "build": "ng build",
-    "watch": "node scripts/write-version.js && ng build --watch --configuration development",
-    "test": "node scripts/write-version.js && ng test"
+    "watch": "node scripts/write-version.js && node scripts/write-electricity-bills.js && ng build --watch --configuration development",
+    "test": "node scripts/write-version.js && node scripts/write-electricity-bills.js && ng test"
   },
   "private": true,
   "packageManager": "npm@11.16.0",

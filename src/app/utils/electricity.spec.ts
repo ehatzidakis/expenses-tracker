@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { NewElectricityBill } from '../models/electricity.model';
+import {
+  billViews,
+  byProgram,
+  byYear,
+  figuresBetween,
+  lastTwelveMonths,
+  overlapping,
+  providerColors,
+} from './electricity';
+
+// Made-up bills only.
+const bill = (from: string, to: string, kwh: number, extra: Partial<NewElectricityBill> = {}) => ({
+  id: from,
+  from,
+  to,
+  kwh,
+  powerCost: null,
+  totalCost: null,
+  provider: 'Alpha',
+  program: 'Fixed',
+  ...extra,
+});
+
+describe('billViews', () => {
+  it('counts the last day, unless another bill starts on it', () => {
+    const alone = bill('2020-01-01', '2020-01-31', 310);
+    expect(billViews([alone])[0].days).toBe(31);
+    const next = bill('2020-01-31', '2020-02-29', 300);
+    expect(billViews([next, alone]).map((view) => view.days)).toEqual([30, 30]);
+  });
+
+  it('keeps whole days across a clock change', () => {
+    expect(billViews([bill('2020-03-01', '2020-03-31', 310)])[0].days).toBe(31);
+  });
+
+  it('works out kWh per day, the power price and the other charges', () => {
+    const [view] = billViews([
+      bill('2020-01-01', '2020-01-31', 310, { powerCost: 31, totalCost: 50 }),
+    ]);
+    expect(view.perDay).toBeCloseTo(10);
+    expect(view.powerPrice).toBeCloseTo(0.1);
+    expect(view.otherCost).toBeCloseTo(19);
+  });
+
+  it('leaves unknown prices unknown', () => {
+    const [view] = billViews([bill('2020-01-01', '2020-01-31', 310, { totalCost: 50 })]);
+    expect(view.powerPrice).toBeNull();
+    expect(view.otherCost).toBeNull();
+  });
+
+  it('names a bill after the month of its middle day', () => {
+    const [view] = billViews([bill('2019-12-20', '2020-01-22', 340)]);
+    expect([view.month, view.year]).toEqual([0, 2020]);
+  });
+});
+
+describe('figuresBetween', () => {
+  const views = billViews([bill('2020-01-01', '2020-01-10', 100, { powerCost: 10, totalCost: 20 })]);
+
+  it('takes only the days inside the dates', () => {
+    expect(figuresBetween(views, '2020-01-06', '2020-12-31')).toMatchObject({
+      days: 5,
+      kwh: 50,
+      perDay: 10,
+      totalCost: 10,
+    });
+  });
+
+  it('is null when no bill covers the dates', () => {
+    expect(figuresBetween(views, '2021-01-01', '2021-12-31')).toBeNull();
+  });
+
+  it('prices only the kWh whose price is known', () => {
+    const mixed = billViews([
+      bill('2020-01-01', '2020-01-10', 100, { powerCost: 10 }),
+      bill('2020-01-11', '2020-01-20', 900),
+    ]);
+    const figures = figuresBetween(mixed, '2020-01-01', '2020-01-20');
+    expect(figures?.powerPrice).toBeCloseTo(0.1);
+    expect(figures?.allInPrice).toBeNull();
+    expect(figures?.totalCost).toBeNull();
+  });
+});
+
+describe('byYear', () => {
+  it('splits a bill that crosses New Year by its days, newest year first', () => {
+    const years = byYear(billViews([bill('2020-12-22', '2021-01-10', 200)]));
+    expect(years.map((y) => [y.year, Math.round(y.kwh)])).toEqual([
+      [2021, 100],
+      [2020, 100],
+    ]);
+    expect(years[1]).toMatchObject({ from: '2020-12-22', to: '2020-12-31', complete: false });
+  });
+
+  it('calls a year complete only when every day has a bill', () => {
+    const full = [bill('2020-01-01', '2020-06-30', 1), bill('2020-07-01', '2020-12-31', 1)];
+    expect(byYear(billViews(full))[0].complete).toBe(true);
+    const gap = [bill('2020-01-01', '2020-06-29', 1), bill('2020-07-01', '2020-12-31', 1)];
+    expect(byYear(billViews(gap))[0].complete).toBe(false);
+  });
+});
+
+describe('lastTwelveMonths', () => {
+  const year2020 = bill('2020-01-01', '2020-12-31', 3660);
+  const year2021 = bill('2021-01-01', '2021-12-31', 7300);
+
+  it('covers the 365 days up to the newest bill, and the 365 before', () => {
+    const result = lastTwelveMonths(billViews([year2020, year2021]));
+    expect(result?.now.days).toBe(365);
+    expect(result?.now.perDay).toBeCloseTo(20);
+    expect(result?.before?.perDay).toBeCloseTo(10);
+  });
+
+  it('has nothing to compare with until those earlier days are all covered', () => {
+    const late = bill('2020-01-03', '2020-12-31', 3660);
+    expect(lastTwelveMonths(billViews([late, year2021]))?.before).toBeNull();
+    expect(lastTwelveMonths(billViews([year2021]))?.before).toBeNull();
+  });
+});
+
+describe('byProgram', () => {
+  it('keeps two programs of one provider apart, newest first', () => {
+    const rows = byProgram(
+      billViews([
+        bill('2020-01-01', '2020-01-31', 310, { powerCost: 31 }),
+        bill('2020-02-01', '2020-02-29', 290, { program: 'Online', powerCost: 58 }),
+        bill('2020-03-01', '2020-03-31', 310, { program: 'Online' }),
+      ]),
+    );
+    expect(rows.map((row) => [row.provider, row.program, row.count])).toEqual([
+      ['Alpha', 'Online', 2],
+      ['Alpha', 'Fixed', 1],
+    ]);
+    expect(rows[0].powerPrice).toBeCloseTo(0.2);
+    expect(rows[0]).toMatchObject({ from: '2020-02-01', to: '2020-03-31' });
+  });
+});
+
+describe('overlapping', () => {
+  const january = bill('2020-01-01', '2020-01-31', 310);
+
+  it('allows one shared boundary day and finds anything more', () => {
+    expect(overlapping(bill('2020-01-31', '2020-02-29', 1), [january])).toBeNull();
+    expect(overlapping(bill('2020-01-30', '2020-02-29', 1), [january])).toBe(january);
+    expect(overlapping(bill('2019-12-01', '2020-01-01', 1), [january])).toBeNull();
+    expect(overlapping(bill('2020-01-10', '2020-01-12', 1), [january])).toBe(january);
+  });
+
+  it('never counts a bill against itself', () => {
+    expect(overlapping({ ...january, to: '2020-02-05' }, [january])).toBeNull();
+  });
+});
+
+it('gives each provider a fixed colour by first appearance', () => {
+  const colors = providerColors(
+    billViews([
+      bill('2020-02-01', '2020-02-29', 1, { provider: 'Beta' }),
+      bill('2020-01-01', '2020-01-31', 1),
+      bill('2020-03-01', '2020-03-31', 1),
+    ]),
+  );
+  expect([...colors]).toEqual([
+    ['Alpha', 'var(--color-provider-1)'],
+    ['Beta', 'var(--color-provider-2)'],
+  ]);
+});
+
+it('copes with no bills at all', () => {
+  expect(billViews([])).toEqual([]);
+  expect(byYear([])).toEqual([]);
+  expect(byProgram([])).toEqual([]);
+  expect(lastTwelveMonths([])).toBeNull();
+  expect(figuresBetween([], '2020-01-01', '2020-12-31')).toBeNull();
+});
