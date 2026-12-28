@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A read-only Electricity page behind Overview › Typical costs › Energy, showing kWh, cost and price per kWh by bill, year and program.
+**Goal:** An Electricity page behind Overview › Typical costs › Energy, showing kWh, cost and price per kWh by bill, year and program, with bills kept in Firestore.
 
-**Architecture:** A script writes the private bills into a git-ignored TypeScript file. Pure functions in one util turn bills into view figures. The page and its chart only render those; `OverviewPageComponent` swaps the page in for its tabs.
+**Architecture:** `ElectricityService` reads and writes bills through a store: Firestore, or a private local copy on the dev server. Pure functions in one util turn bills into view figures. The page and its chart only render those; `OverviewPageComponent` swaps the page in for its tabs.
 
 **Tech Stack:** Angular 22 signals, Tailwind 4, d3-scale 4.0.2, Vitest.
 
@@ -14,6 +14,7 @@
 
 - No real bill figures, dates or periods in any committed file, tests included.
 - No existing service, query or total may read the bills.
+- A production build must not contain the private bills.
 - Provider colours: `#6a94dc` first, `#b5688f` second, assigned by order of first appearance in the full list.
 - Euro figures carry `appSensitive`; touch targets are at least 44px; no yellow; DESIGN.md applies.
 - Never delete commented-out code.
@@ -21,7 +22,7 @@
 
 ## Review Focus
 
-- No bills in the build: the page explains itself; nothing shows NaN or Infinity. (Tasks 2, 4)
+- No bills yet: the page explains itself; nothing shows NaN or Infinity. (Tasks 2, 4)
 - A bill with a null price: left out of €/kWh, no column on that chart, "–" in the list. (Tasks 2, 3)
 - Two bills sharing a boundary day: the day is counted once. (Task 2)
 - Less than two years of data: no "change from the year before" is shown. (Task 2)
@@ -29,20 +30,21 @@
 
 ---
 
-### Task 1: Private bills in the build
+### Task 1: Bills service
 
 **Files:**
-- Create: `src/app/models/electricity.model.ts`, `scripts/write-electricity-bills.js`
-- Modify: `package.json` (prestart, prebuild, watch, test), `.gitignore`
+- Create: `src/app/models/electricity.model.ts`, `src/app/services/electricity.service.ts`, `src/app/services/electricity-store.ts`, `src/app/services/electricity-local-bills.ts` (exports null), `scripts/write-electricity-bills.js`; Test: `src/app/services/electricity.service.spec.ts`
+- Modify: `package.json` (prestart, watch, test), `.gitignore`, `angular.json` (development fileReplacements), `src/app/services/query-persistence.ts`
 
 **Interfaces:**
-- Produces: `interface ElectricityBill { from: string; to: string; kwh: number; powerCost: number | null; totalCost: number | null; provider: string; program: string }`
-- Produces: `src/environments/electricity-bills.ts` (generated, git-ignored) exporting `ELECTRICITY_BILLS: ElectricityBill[]`
+- Produces: `interface ElectricityBill { id: string; from: string; to: string; kwh: number; powerCost: number | null; totalCost: number | null; provider: string; program: string }` and `type NewElectricityBill = Omit<ElectricityBill, 'id'>`
+- Produces: `interface ElectricityStore { list(): Promise<ElectricityBill[]>; add(bill: NewElectricityBill): Promise<void>; update(bill: ElectricityBill): Promise<void>; remove(id: string): Promise<void> }` with `FirestoreElectricityStore` and `LocalElectricityStore`
+- Produces: `ElectricityService` with `isTestCopy: boolean`, `billsQuery()`, `fetchAll()`, `add`, `update`, `remove` (each write refreshes the query)
 
-- [ ] **Step 1:** Write the script. Source order: the `ELECTRICITY_BILLS` env var, then `scripts/data-fix/electricity-bills.json`, then `[]`. Exit 1 with a message naming the bad row when the JSON is invalid, `from`/`to` is not `YYYY-MM-DD`, `to` is before `from`, or `kwh` is not a positive number. Output is sorted by `from`.
-- [ ] **Step 2:** Run it beside `write-version.js` in all four npm scripts, and add the generated file to `.gitignore`.
-- [ ] **Step 3:** Verify: with the local JSON, 30 bills are written; with `ELECTRICITY_BILLS='[]'`, none; with `ELECTRICITY_BILLS='[{"from":"x"}]'`, exit 1. `git status` must not list the generated file.
-- [ ] **Step 4:** Commit.
+- [ ] **Step 1:** Write failing tests: the local store starts from the given bills, keeps an add, edit and delete across a new instance, and starts over when the given bills change; the Firestore store sorts by `from`, reads missing prices as null, and bumps the sync marker after each write.
+- [ ] **Step 2:** Run; expect failure. Implement. Run; expect a pass.
+- [ ] **Step 3:** The script writes `src/environments/electricity-bills.ts` (git-ignored) from the JSON file, or null without one; it exits 1 naming the row for a bad date, `to` before `from`, or a kWh that isn't positive. Only the development build swaps it in.
+- [ ] **Step 4:** Verify that `npm run build` output contains no program name from the JSON file. Commit.
 
 ### Task 2: Figures
 
@@ -97,11 +99,24 @@
 
 **Interfaces:**
 - Consumes: Tasks 1–3
-- Produces: `ElectricityPageComponent`, selector `app-electricity-page`; input `bills` defaulting to `ELECTRICITY_BILLS`; output `back`. `UtilitySumComponent` gains the output `openElectricity`.
+- Produces: `ElectricityPageComponent`, selector `app-electricity-page`; reads `ElectricityService.billsQuery()`; output `back`. `UtilitySumComponent` gains the output `openElectricity`.
 
-- [ ] **Step 1:** Write failing tests: tapping Energy emits `openElectricity` and does not expand; Internet still expands; Overview swaps to the page and Back returns to Typical costs; the page renders the six sections in the spec's order; no bills shows the empty message and no "NaN"; euro figures are blurred in privacy mode.
+- [ ] **Step 1:** Write failing tests: tapping Energy emits `openElectricity` and does not expand; Internet still expands; Overview swaps to the page and Back returns to Typical costs; the page renders the six sections in the spec's order; no bills shows the empty message and no "NaN"; loading and a failed load each have their own state; euro figures are blurred in privacy mode.
 - [ ] **Step 2:** Run; expect failure.
 - [ ] **Step 3:** Implement. The Energy row's chevron points right, since it opens a page. Opening starts at the top; Back restores the scroll position. Logged expenses reuse `app-paged-entries-list` with `mode="category"`, `filterValue="Utilities"`, `subCategoryId=12`.
 - [ ] **Step 4:** Run `npm test` and `npm run build`; expect both to pass.
 - [ ] **Step 5:** Check the page in a browser at 390px wide with the real bills: no overlapping labels, no sideways page scroll, all three chart modes.
 - [ ] **Step 6:** Add the page to DESIGN.md and PRODUCT.md, without real figures. Commit.
+
+### Task 5: Adding, editing, exporting
+
+**Files:**
+- Create: `src/app/components/electricity-page/electricity-bill-form.ts`; Test: `electricity-bill-form.spec.ts`
+- Modify: `electricity-page.ts`, `electricity.ts` (`overlapping(bill, bills): ElectricityBill | null`), `data-export-setting.component.ts`, `export.service.ts`, `export-data.ts`
+
+**Interfaces:**
+- Consumes: `ElectricityService`, `BillView`
+- Produces: `ElectricityBillFormComponent`, selector `app-electricity-bill-form`; inputs `bill: ElectricityBill | null`, `bills: ElectricityBill[]`; output `done`.
+
+- [ ] **Step 1:** Write failing tests: a new bill starts the day after the last one with its provider and program; saving sends the entered values, blank prices as null and "12,5" as 12.5; it refuses an end before the start, kWh of 0, a missing provider, power above the total, and an overlap of more than the shared day; editing doesn't overlap itself; delete asks first; a failed save keeps the form open with an error; the last expense's full total fills the total when tapped; the CSV has one row per bill.
+- [ ] **Step 2:** Run; expect failure. Implement with the shared sheet, form shell, date stepper and field styles. Run; expect a pass. Commit.

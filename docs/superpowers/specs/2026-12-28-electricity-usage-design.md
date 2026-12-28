@@ -1,6 +1,6 @@
 # Electricity usage
 
-Date: 2026-12-28 · Status: design agreed in conversation; private-data choice open · Size: project
+Date: 2026-12-28 · Status: agreed; built for Firestore, tested with a private local copy · Size: project
 
 ## Why
 
@@ -13,12 +13,12 @@ years and of what each provider and program really cost.
 - An Electricity page with headline figures, a chart, comparisons and the list of bills.
 - Older bills are included even though the app has no expenses for those months.
 - Provider **and program** are kept for every bill.
+- Bills can be added, edited, deleted and exported.
 
 ## Non-goals (for now)
 
-- Adding, editing, deleting and exporting bills. These need the database rule below. Until then the
-  bills are fixed data in the build and the page is read-only.
-- Linking a bill to a transaction.
+- Linking a bill to a transaction. The form only offers the last electricity expense's total.
+- Going live. The database rule has to be in the console first.
 
 ## Anti-goals
 
@@ -40,13 +40,12 @@ years and of what each provider and program really cost.
 - **Days are worked out, never stored.** The last day counts, unless another bill starts that day:
   one provider prints the shared day on both bills, the other doesn't.
 - **Missing prices** are left out of price averages, never counted as zero.
-- **Where it lives now:** `scripts/data-fix/electricity-bills.json` (already git-ignored) locally,
-  and an `ELECTRICITY_BILLS` environment variable on the host. A script writes them into a
-  git-ignored TypeScript file before each start, build and test. With neither, the list is empty
-  and the page says so. The figures are still inside the built app's files, so this keeps them out
-  of the repository, not out of reach of someone who has the app's address and goes looking.
-- **Where it goes later:** an `electricityBills` collection, owner only. The rule is in
-  `firestore.rules`, marked as not live yet.
+- **Where it lives:** the `electricityBills` collection, owner only. The rule is in
+  `firestore.rules`, marked as not live yet. Saves bump the sync marker like every other save.
+- **Test copy:** until the rule is live, the local dev server reads
+  `scripts/data-fix/electricity-bills.json` (git-ignored) instead. Changes made there stay in that
+  browser, and the page says so. A production build contains neither the file nor its figures.
+- **Moving in:** a local script writes the JSON file's bills to Firestore once, after the rule is in.
 
 ## The page
 
@@ -64,6 +63,10 @@ Opened by tapping **Energy** in Overview › Typical costs; Back returns there. 
 5. **Bills:** newest first, with dates, days, kWh, power and total.
 6. **Logged expenses:** the list the Energy row opens today, so nothing is lost. Labelled as
    my share, since the rest of the page is the whole household.
+
+**Adding and editing** happen in a bottom sheet: "Add bill" at the top of the page, or a tap on a
+bill. A new bill starts the day after the last one, with the same provider and program. A bill may
+share one boundary day with its neighbour but not overlap it further.
 
 Euro figures blur in stealth mode. The kiosk has no route to the page.
 
