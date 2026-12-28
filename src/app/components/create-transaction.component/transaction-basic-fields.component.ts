@@ -78,7 +78,7 @@ interface TransactionFieldsModel {
       }
 
       @if (subcategories().length > 0) {
-        <div role="group" aria-label="Subcategory" class="flex flex-wrap gap-2 pt-1">
+        <div role="group" aria-label="Subcategory" class="mt-1 flex flex-wrap gap-2 border-t border-ink/10 pt-3">
           @for (subcategory of subcategories(); track subcategory.id) {
             <button
               type="button"
