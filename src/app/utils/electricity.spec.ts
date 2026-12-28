@@ -7,6 +7,7 @@ import {
   figuresBetween,
   lastTwelveMonths,
   overlapping,
+  programName,
   providerColors,
 } from './electricity';
 
@@ -165,6 +166,13 @@ it('gives each provider a fixed colour by first appearance', () => {
     ['Alpha', 'var(--color-provider-1)'],
     ['Beta', 'var(--color-provider-2)'],
   ]);
+});
+
+it("doesn't repeat the provider when the program's name already has it", () => {
+  expect(programName({ provider: 'Alpha', program: 'Fixed' })).toBe('Alpha · Fixed');
+  expect(programName({ provider: 'Alpha', program: 'alpha Max' })).toBe('alpha Max');
+  expect(programName({ provider: 'Alpha', program: 'Alphabet' })).toBe('Alpha · Alphabet');
+  expect(programName({ provider: 'Alpha', program: '' })).toBe('Alpha');
 });
 
 it('copes with no bills at all', () => {

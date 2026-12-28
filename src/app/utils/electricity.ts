@@ -217,7 +217,9 @@ export function dateRange(from: string, to: string): string {
   return `${sameYear ? start.replace(/ \d{4}$/, '') : start} – ${end}`;
 }
 
-/** "Alpha · Fixed", or just the provider when the program isn't known. */
+/** "Alpha · Fixed"; one name alone when the other is missing or already in it ("Alpha Max"). */
 export function programName(item: { provider: string; program: string }): string {
-  return item.program ? `${item.provider} · ${item.program}` : item.provider;
+  if (!item.program) return item.provider;
+  const named = `${item.program} `.toLowerCase().startsWith(`${item.provider} `.toLowerCase());
+  return named ? item.program : `${item.provider} · ${item.program}`;
 }

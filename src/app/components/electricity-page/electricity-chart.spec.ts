@@ -73,6 +73,18 @@ describe('ElectricityChartComponent', () => {
     expect(el.querySelector('table')?.textContent).not.toMatch(/NaN|null/);
   });
 
+  it('keeps the screen-reader table from widening the page', async () => {
+    // A table ignores the 1px width of sr-only, so the box around it has to do the clipping.
+    await render('kwh');
+    expect(el.querySelector('table')?.closest('div.sr-only')).not.toBeNull();
+  });
+
+  it('does not stretch the scale far past the tallest column', async () => {
+    const tall = { ...bill('2020-01-01', '2020-01-31', 'Alpha', 57.9) };
+    await render('price', billViews([tall]));
+    expect(fixture.componentInstance.ticks().at(-1)?.label).toBe('€0.20');
+  });
+
   it('survives a single bill', async () => {
     await render('price', billViews([bill('2020-02-01', '2020-02-29', 'Alpha', null)]));
     expect(el.innerHTML).not.toContain('NaN');

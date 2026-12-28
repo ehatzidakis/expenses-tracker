@@ -186,33 +186,36 @@ const TITLES: Record<ElectricityChartMode, string> = {
       }
     </p>
 
-    <table class="sr-only">
-      <caption>{{ title() }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Bill</th>
-          <th scope="col">Provider</th>
-          <th scope="col">kWh</th>
-          <th scope="col">kWh a day</th>
-          <th scope="col">Power</th>
-          <th scope="col">Total</th>
-          <th scope="col">Power per kWh</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (bill of bills(); track bill.id) {
+    <!-- The box clips it: a table ignores the 1px width of sr-only and would widen the page. -->
+    <div class="sr-only">
+      <table>
+        <caption>{{ title() }}</caption>
+        <thead>
           <tr>
-            <th scope="row">{{ date(bill.from) }} to {{ date(bill.to) }}</th>
-            <td>{{ bill.provider }}, {{ bill.program }}</td>
-            <td>{{ bill.kwh | number: '1.0-0' }}</td>
-            <td>{{ bill.perDay | number: '1.1-1' }}</td>
-            <td appSensitive="xs">{{ bill.powerCost === null ? 'Unknown' : '€' + (bill.powerCost | number: '1.2-2') }}</td>
-            <td appSensitive="xs">{{ bill.totalCost === null ? 'Unknown' : '€' + (bill.totalCost | number: '1.2-2') }}</td>
-            <td appSensitive="xs">{{ bill.powerPrice === null ? 'Unknown' : '€' + (bill.powerPrice | number: '1.3-3') }}</td>
+            <th scope="col">Bill</th>
+            <th scope="col">Provider</th>
+            <th scope="col">kWh</th>
+            <th scope="col">kWh a day</th>
+            <th scope="col">Power</th>
+            <th scope="col">Total</th>
+            <th scope="col">Power per kWh</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (bill of bills(); track bill.id) {
+            <tr>
+              <th scope="row">{{ date(bill.from) }} to {{ date(bill.to) }}</th>
+              <td>{{ bill.provider }}, {{ bill.program }}</td>
+              <td>{{ bill.kwh | number: '1.0-0' }}</td>
+              <td>{{ bill.perDay | number: '1.1-1' }}</td>
+              <td appSensitive="xs">{{ bill.powerCost === null ? 'Unknown' : '€' + (bill.powerCost | number: '1.2-2') }}</td>
+              <td appSensitive="xs">{{ bill.totalCost === null ? 'Unknown' : '€' + (bill.totalCost | number: '1.2-2') }}</td>
+              <td appSensitive="xs">{{ bill.powerPrice === null ? 'Unknown' : '€' + (bill.powerPrice | number: '1.3-3') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   `,
 })
 export class ElectricityChartComponent {
@@ -276,7 +279,7 @@ export class ElectricityChartComponent {
   private readonly y = computed(() => {
     const top = Math.max(...this.bills().map((bill) => this.value(bill) ?? 0)) || 1;
     return scaleLinear()
-      .domain([0, top * 1.04])
+      .domain([0, top])
       .range([HEIGHT - PAD.bottom, PAD.top])
       .nice(3);
   });
