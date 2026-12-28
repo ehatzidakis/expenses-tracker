@@ -13,9 +13,16 @@ import {
   BUTTON_SECONDARY_LG,
 } from '../../utils/pill-styles';
 export interface SettlementConfirmation {
+  /** The person settling up; for a settle-up between two other people, the one who owes. */
   personId: number;
   debts: DebtEntry[];
   netWithMe: number;
+  /** Set when the settle-up is between personId and another person rather than me. */
+  peer?: {
+    creditorId: number;
+    /** What personId owes the creditor once debts both ways cancel out; 0 when even. */
+    netOwed: number;
+  };
 }
 
 @Component({
@@ -34,9 +41,15 @@ export interface SettlementConfirmation {
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h3 id="settlement-title" class="type-wide text-[18px] font-semibold text-ink">
-                Settle up with {{ name(c.personId) }}
+                @if (c.peer; as peer) {
+                  Settle up {{ name(c.personId) }} and {{ name(peer.creditorId) }}
+                } @else {
+                  Settle up with {{ name(c.personId) }}
+                }
               </h3>
-              <p class="mt-1 text-[14px] text-ink-2">Marks every open split between you as paid.</p>
+              <p class="mt-1 text-[14px] text-ink-2">
+                Marks every open split between {{ c.peer ? 'them' : 'you' }} as paid.
+              </p>
             </div>
             <button
               type="button"
@@ -51,12 +64,31 @@ export interface SettlementConfirmation {
           </div>
 
           <div class="mt-5">
-            <p class="type-wide text-[clamp(30px,9vw,40px)] font-bold leading-none tracking-[-0.02em] text-ink" appSensitive>
-              €{{ abs(c.netWithMe).toFixed(2) }}
-            </p>
-            <p class="mt-2 text-[13px]" [class]="c.netWithMe > 0 ? 'font-medium text-avocado-ink' : 'text-ink-2'">
-              {{ c.netWithMe > 0 ? name(c.personId) + ' owes you' : 'You owe ' + name(c.personId) }}
-            </p>
+            @if (c.peer; as peer) {
+              <p class="type-wide text-[clamp(30px,9vw,40px)] font-bold leading-none tracking-[-0.02em] text-ink" appSensitive>
+                €{{ peer.netOwed.toFixed(2) }}
+              </p>
+              <p class="mt-2 text-[13px] text-ink-2">
+                {{
+                  peer.netOwed > 0
+                    ? name(c.personId) + ' owes ' + name(peer.creditorId)
+                    : 'Their splits cancel out, no money changes hands'
+                }}
+              </p>
+            } @else {
+              <p class="type-wide text-[clamp(30px,9vw,40px)] font-bold leading-none tracking-[-0.02em] text-ink" appSensitive>
+                €{{ abs(c.netWithMe).toFixed(2) }}
+              </p>
+              <p class="mt-2 text-[13px]" [class]="c.netWithMe > 0 ? 'font-medium text-avocado-ink' : 'text-ink-2'">
+                {{
+                  c.netWithMe > 0
+                    ? name(c.personId) + ' owes you'
+                    : c.netWithMe < 0
+                      ? 'You owe ' + name(c.personId)
+                      : 'Your splits cancel out, no money changes hands'
+                }}
+              </p>
+            }
           </div>
 
           <div class="mt-4 border-y border-ink/10">
@@ -104,7 +136,7 @@ export interface SettlementConfirmation {
                         [class]="debt.creditorId === 'me' ? 'text-avocado-ink' : 'text-ink'"
                         appSensitive="xs"
                       >
-                        {{ debt.creditorId === 'me' ? 'Owes you' : 'You owe' }} €{{ debt.amount.toFixed(2) }}
+                        {{ owedLabel(debt) }} €{{ debt.amount.toFixed(2) }}
                       </p>
                       <p class="mt-0.5 text-[12px] text-ink-3" appSensitive="xs">
                         Full amount: €{{ debt.transactionTotalAmount.toFixed(2) }}
@@ -190,6 +222,12 @@ export class SplitzSettlementDialogComponent {
 
   payerLabel(id: 'me' | number): string {
     return id === 'me' ? 'I' : participantName(id);
+  }
+
+  owedLabel(debt: DebtEntry): string {
+    if (debt.creditorId === 'me') return 'Owes you';
+    if (debt.debtorId === 'me') return 'You owe';
+    return `${participantName(debt.debtorId)} owes ${participantName(debt.creditorId)}`;
   }
 
   abs(value: number): number {

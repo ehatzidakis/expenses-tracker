@@ -53,11 +53,15 @@ import { BUTTON_SECONDARY } from '../../utils/pill-styles';
               <span class="min-w-0 flex-1">
                 <span class="flex items-baseline justify-between gap-3">
                   <span class="truncate text-[15px] font-medium text-ink">
-                    Settled with {{ name(group.counterpartId) }}
+                    @if (group.peerId !== undefined) {
+                      {{ name(group.counterpartId) }} and {{ name(group.peerId) }} settled
+                    } @else {
+                      Settled with {{ name(group.counterpartId) }}
+                    }
                   </span>
                   <span
                     class="shrink-0 text-[14px] font-medium tabular-nums"
-                    [class]="group.net > 0 ? 'text-avocado-ink' : 'text-ink'"
+                    [class]="group.net > 0 && group.peerId === undefined ? 'text-avocado-ink' : 'text-ink'"
                     appSensitive="xs"
                   >
                     €{{ abs(group.net) | number: '1.2-2' }}
@@ -68,7 +72,18 @@ import { BUTTON_SECONDARY } from '../../utils/pill-styles';
                   {{ outcome(group) }} · {{ group.settledAt | date: 'd MMM yyyy, HH:mm' }}
                 </span>
 
-                @if (group.owedToMe > 0 && group.iOwed > 0) {
+                @if (group.peerId !== undefined) {
+                  @if (group.counterpartOwedPeer > 0 && group.peerOwedCounterpart > 0) {
+                    <span class="mt-0.5 block text-[12px] text-ink-3" appSensitive="xs">
+                      {{ name(group.counterpartId) }} owed {{ name(group.peerId) }} €{{
+                        group.counterpartOwedPeer | number: '1.2-2'
+                      }}
+                      · {{ name(group.peerId) }} owed {{ name(group.counterpartId) }} €{{
+                        group.peerOwedCounterpart | number: '1.2-2'
+                      }}
+                    </span>
+                  }
+                } @else if (group.owedToMe > 0 && group.iOwed > 0) {
                   <span class="mt-0.5 block text-[12px] text-ink-3" appSensitive="xs">
                     {{ name(group.counterpartId) }} owed me €{{
                       group.owedToMe | number: '1.2-2'
@@ -209,6 +224,12 @@ export class SplitzHistoryComponent {
   /** Who paid whom to close the settle-up. */
   outcome(group: SettlementGroup): string {
     const other = participantName(group.counterpartId);
+    if (group.peerId !== undefined) {
+      const peer = participantName(group.peerId);
+      if (group.net > 0) return `${other} paid ${peer}`;
+      if (group.net < 0) return `${peer} paid ${other}`;
+      return 'Evened out, no money changed hands';
+    }
     if (group.net > 0) return `${other} paid me`;
     if (group.net < 0) return `I paid ${other}`;
     return 'Evened out, no money changed hands';

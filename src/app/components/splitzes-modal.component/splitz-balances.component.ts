@@ -42,9 +42,11 @@ import { BUTTON_SECONDARY, ERROR_WELL, SUCCESS_WELL } from '../../utils/pill-sty
           @for (summary of personSummaries(); track summary.person.id) {
             <app-splitz-person-card
               [summary]="summary"
-              [busy]="markingPersonId() === summary.person.id"
+              [busy]="markingPersonId() === summary.person.id && markingPeerId() === null"
+              [busyPeerId]="markingPersonId() === summary.person.id ? markingPeerId() : null"
               [disabled]="markingPersonId() !== null"
               (settle)="requestNetSettlement(summary)"
+              (settlePeer)="requestPeerSettlement(summary, $event)"
             />
           }
         </div>
@@ -76,6 +78,8 @@ export class SplitzBalancesComponent {
 
   readonly confirmation = signal<SettlementConfirmation | null>(null);
   readonly markingPersonId = signal<number | null>(null);
+  /** While a settle-up between two other people saves: the one owed. */
+  readonly markingPeerId = signal<number | null>(null);
   readonly message = signal<string | null>(null);
   readonly messageIsError = signal(false);
 
@@ -93,11 +97,30 @@ export class SplitzBalancesComponent {
     });
   }
 
+  /** Settle up the summary's person with another person, netting their debts both ways. */
+  requestPeerSettlement(summary: Pick<PersonSummary, 'person' | 'peerDebts'>, creditorId: number): void {
+    const balance = summary.peerDebts.find((peer) => peer.creditor.id === creditorId);
+    const debts = this.splitzService.getDebtsBetweenPeople(
+      summary.person.id,
+      creditorId,
+      this.splitTxQuery.data() ?? [],
+    );
+    if (!balance || debts.length === 0) return;
+
+    this.confirmation.set({
+      personId: summary.person.id,
+      debts: [...debts].sort((a, b) => b.date.localeCompare(a.date)),
+      netWithMe: 0,
+      peer: { creditorId, netOwed: balance.netOwed },
+    });
+  }
+
   async confirmSettlement(note: string): Promise<void> {
     const confirmation = this.confirmation();
     if (!confirmation || this.markingPersonId() !== null) return;
 
     this.markingPersonId.set(confirmation.personId);
+    this.markingPeerId.set(confirmation.peer?.creditorId ?? null);
     this.message.set(null);
     try {
       await this.settlementService.settle(confirmation.debts, this.splitTxQuery.data() ?? [], note);
@@ -112,6 +135,7 @@ export class SplitzBalancesComponent {
       this.showMessage('Unable to record settlement. Please try again.', true);
     } finally {
       this.markingPersonId.set(null);
+      this.markingPeerId.set(null);
     }
   }
 
