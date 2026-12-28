@@ -85,6 +85,46 @@ describe('ElectricityChartComponent', () => {
     expect(fixture.componentInstance.ticks().at(-1)?.label).toBe('€0.20');
   });
 
+  describe('with a bill of several months', () => {
+    const LONG = billViews([
+      { ...bill('2020-01-01', '2020-04-29', 'Alpha', 80), totalCost: 200 },
+      bill('2020-04-30', '2020-05-29', 'Alpha', 30),
+    ]);
+
+    it('draws it as equal monthly columns and says so', async () => {
+      await render('cost', LONG);
+      const bars = fixture.componentInstance.bars();
+      expect(bars.map((bar) => bar.month)).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May']);
+      // €50 a month and €60: nothing near the whole €200.
+      expect(fixture.componentInstance.ticks().at(-1)!.value).toBeLessThanOrEqual(80);
+      expect(el.textContent).toContain('spread evenly');
+    });
+
+    it('lights up all of it when picked, with one label', async () => {
+      await render('cost', LONG);
+      fixture.componentRef.setInput('selectedId', '2020-01-01');
+      await fixture.whenStable();
+      const bars = fixture.componentInstance.bars();
+      expect(bars.map((bar) => bar.selected)).toEqual([true, true, true, true, false]);
+      expect(bars.map((bar) => bar.valueLabel).filter(Boolean)).toEqual(['€50 each']);
+    });
+
+    it('steps over it as one bill with the arrow keys', async () => {
+      await render('kwh', LONG);
+      const picked: string[] = [];
+      fixture.componentInstance.select.subscribe((id) => picked.push(id));
+      const slider = el.querySelector('[role=slider]')!;
+      expect(slider.getAttribute('aria-valuemax')).toBe('1');
+      slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      expect(picked).toEqual(['2020-01-01']);
+    });
+
+    it('says nothing about spreading when every bill is monthly', async () => {
+      await render('cost');
+      expect(el.textContent).not.toContain('spread evenly');
+    });
+  });
+
   it('survives a single bill', async () => {
     await render('price', billViews([bill('2020-02-01', '2020-02-29', 'Alpha', null)]));
     expect(el.innerHTML).not.toContain('NaN');

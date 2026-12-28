@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NewElectricityBill } from '../models/electricity.model';
 import {
+  billColumns,
   billViews,
   byProgram,
   byYear,
@@ -54,6 +55,39 @@ describe('billViews', () => {
   it('names a bill after the month of its middle day', () => {
     const [view] = billViews([bill('2019-12-20', '2020-01-22', 340)]);
     expect([view.month, view.year]).toEqual([0, 2020]);
+  });
+});
+
+describe('billColumns', () => {
+  it('keeps a monthly bill as one column', () => {
+    const views = billViews([bill('2020-01-10', '2020-02-16', 380, { powerCost: 38, totalCost: 50 })]);
+    expect(billColumns(views)).toEqual([{ ...views[0], key: '2020-01-10', parts: 1 }]);
+  });
+
+  it('spreads a longer bill evenly over its months', () => {
+    const views = billViews([
+      bill('2019-11-21', '2020-03-19', 1200, { powerCost: 120, totalCost: 200 }),
+      bill('2020-03-20', '2020-04-18', 300),
+    ]);
+    const columns = billColumns(views);
+    expect(columns.map((c) => [c.month, c.year])).toEqual([
+      [11, 2019],
+      [0, 2020],
+      [1, 2020],
+      [2, 2020],
+      [3, 2020],
+    ]);
+    expect(columns.map((c) => c.id)).toEqual([...Array(4).fill('2019-11-21'), '2020-03-20']);
+    expect(new Set(columns.map((c) => c.key)).size).toBe(5);
+    expect(columns[0]).toMatchObject({ parts: 4, kwh: 300, powerCost: 30, totalCost: 50, otherCost: 20 });
+    // Averages belong to the whole bill, so they stay as they are.
+    expect(columns[0].perDay).toBeCloseTo(10);
+    expect(columns[0].powerPrice).toBeCloseTo(0.1);
+  });
+
+  it('leaves unknown prices unknown', () => {
+    const [column] = billColumns(billViews([bill('2020-01-01', '2020-02-29', 600)]));
+    expect(column).toMatchObject({ parts: 2, powerCost: null, totalCost: null, otherCost: null });
   });
 });
 
