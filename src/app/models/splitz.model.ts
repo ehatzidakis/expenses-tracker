@@ -29,11 +29,11 @@ export interface DebtEntry {
   paid: boolean;
 }
 
-/** Net balance between two non-me parties. */
+/** Net balance between two non-me parties, with debts both ways cancelled out. */
 export interface PeerBalance {
   debtor: Person;
   creditor: Person;
-  /** Net amount the debtor owes the creditor (positive = still owes). */
+  /** Net amount the debtor owes the creditor. 0: their open debts cancel out exactly. */
   netOwed: number;
 }
 
@@ -52,6 +52,11 @@ export interface PersonSummary {
   hasUnsettledDebts: boolean;
   /** True when I have at least one unpaid debt to this person. */
   iOweThisPerson: boolean;
+  /**
+   * True when an unpaid debt is open between me and this person, either way. Can be true at a
+   * netWithMe of 0, when what we owe each other cancels out, so it can still be settled.
+   */
+  openWithMe: boolean;
 }
 
 export type SplitzParticipant = 'me' | number;

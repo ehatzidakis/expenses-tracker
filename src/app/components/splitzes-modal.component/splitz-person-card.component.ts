@@ -29,15 +29,30 @@ import { BUTTON_SECONDARY } from '../../utils/pill-styles';
       @if (summary().peerDebts.length > 0) {
         <ul class="ml-12 mt-1.5 space-y-1">
           @for (peer of summary().peerDebts; track peer.creditor.id) {
-            <li class="flex items-center justify-between text-[12px]">
-              <span class="text-ink-3">Owes {{ peer.creditor.name }}</span>
-              <span class="text-ink-2 tabular-nums" appSensitive="xs">€{{ peer.netOwed.toFixed(2) }}</span>
+            <li class="peer-debt flex items-center justify-between gap-3 text-[12px]">
+              <span class="min-w-0 truncate text-ink-3">
+                {{ peer.netOwed > 0 ? 'Owes ' : 'Even with ' }}{{ peer.creditor.name }}
+              </span>
+              <span class="flex shrink-0 items-center gap-2">
+                @if (peer.netOwed > 0) {
+                  <span class="text-ink-2 tabular-nums" appSensitive="xs">€{{ peer.netOwed.toFixed(2) }}</span>
+                }
+                <button
+                  type="button"
+                  [class]="secondary"
+                  [disabled]="disabled()"
+                  [attr.aria-label]="'Settle ' + summary().person.name + ' and ' + peer.creditor.name"
+                  (click)="settlePeer.emit(peer.creditor.id)"
+                >
+                  {{ busyPeerId() === peer.creditor.id ? 'Settling…' : 'Settle' }}
+                </button>
+              </span>
             </li>
           }
         </ul>
       }
 
-      @if (net() !== 0) {
+      @if (net() !== 0 || summary().openWithMe) {
         <div class="ml-12 mt-2">
           <button type="button" [class]="secondary" [disabled]="disabled()" (click)="settle.emit()">
             {{ busy() ? 'Settling…' : 'Settle up' }}
@@ -52,8 +67,12 @@ export class SplitzPersonCardComponent {
 
   readonly summary = input.required<PersonSummary>();
   readonly busy = input(false);
+  /** The person this card's person is being settled with, while that settle-up saves. */
+  readonly busyPeerId = input<number | null>(null);
   readonly disabled = input(false);
   readonly settle = output<void>();
+  /** Settle up this card's person with another person (not me), by that person's ID. */
+  readonly settlePeer = output<number>();
 
   readonly net = computed(() => this.summary().netWithMe);
   readonly initials = computed(() => this.summary().person.name.slice(0, 2).toUpperCase());
@@ -65,7 +84,7 @@ export class SplitzPersonCardComponent {
   });
   readonly balanceLabel = computed(() => {
     const net = this.net();
-    if (net === 0) return 'Settled';
+    if (net === 0) return this.summary().openWithMe ? 'Even' : 'Settled';
     return net > 0 ? `Owes me €${net.toFixed(2)}` : `I owe €${Math.abs(net).toFixed(2)}`;
   });
 }

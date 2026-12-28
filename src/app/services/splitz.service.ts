@@ -24,12 +24,14 @@ export class SplitzService {
 
   computePersonSummaries(transactions: Transaction[]): PersonSummary[] {
     const debts = this.computeAllDebts(transactions);
+    const peers = computePeerBalances(debts);
 
     return PEOPLE.map((person): PersonSummary => {
       // --- balance with me ---
       let netWithMe = 0;
       let hasUnsettledDebts = false;
       let iOweThisPerson = false;
+      let openWithMe = false;
 
       for (const d of debts) {
         // Person owes me (person is debtor, I am creditor)
@@ -37,6 +39,7 @@ export class SplitzService {
           if (!d.paid) {
             netWithMe += d.amount; // positive = they owe me
             hasUnsettledDebts = true;
+            if (d.amount > 0) openWithMe = true;
           }
         }
         // I owe person (I am debtor, person is creditor)
@@ -44,35 +47,15 @@ export class SplitzService {
           if (!d.paid) {
             netWithMe -= d.amount; // negative = I owe them
             iOweThisPerson = true;
+            if (d.amount > 0) openWithMe = true;
           }
         }
       }
 
       // --- peer balances (person ↔ other persons, not involving me) ---
-      const peerMap = new Map<number, number>(); // otherPersonId → netOwed (positive = person owes other)
-
-      for (const d of debts) {
-        if (d.paid) continue;
-
-        // Person is debtor to another person
-        if (d.debtorId === person.id && d.creditorId !== 'me' && d.creditorId !== person.id) {
-          const otherId = d.creditorId as number;
-          peerMap.set(otherId, (peerMap.get(otherId) ?? 0) + d.amount);
-          hasUnsettledDebts = true;
-        }
-        // Person is creditor to another person (other person owes this person)
-        // — we show this as a negative net for "other owes person"
-        if (d.creditorId === person.id && d.debtorId !== 'me' && d.debtorId !== person.id) {
-          // Skip: we show peer debts from the debtor's perspective, not creditor's
-        }
-      }
-
-      const peerDebts: PeerBalance[] = [];
-      for (const [otherId, net] of peerMap.entries()) {
-        const other = PEOPLE.find((p) => p.id === otherId);
-        if (other && Math.abs(Math.round(net * 100)) > 0) {
-          peerDebts.push({ debtor: person, creditor: other, netOwed: Math.round(net * 100) / 100 });
-        }
+      const peerDebts = peers.filter((peer) => peer.debtor.id === person.id);
+      if (peers.some((peer) => peer.debtor.id === person.id || peer.creditor.id === person.id)) {
+        hasUnsettledDebts = true;
       }
 
       return {
@@ -81,6 +64,7 @@ export class SplitzService {
         peerDebts,
         hasUnsettledDebts,
         iOweThisPerson,
+        openWithMe,
       };
     });
   }
@@ -103,6 +87,11 @@ export class SplitzService {
         (debt.debtorId === 'me' && debt.creditorId === personId)
       );
     });
+  }
+
+  /** The unpaid debts between two people who aren't me, either way round. */
+  getDebtsBetweenPeople(firstId: number, secondId: number, transactions: Transaction[]): DebtEntry[] {
+    return selectDebtsBetweenPeople(this.computeAllDebts(transactions), firstId, secondId);
   }
 
   /**
@@ -168,6 +157,58 @@ export function selectDebtsToSettle(
       ? debt.debtorId === personId && debt.creditorId === 'me'
       : debt.debtorId === 'me' && debt.creditorId === personId;
   });
+}
+
+export function selectDebtsBetweenPeople(
+  debts: DebtEntry[],
+  firstId: number,
+  secondId: number,
+): DebtEntry[] {
+  return debts.filter(
+    (debt) =>
+      !debt.paid &&
+      ((debt.debtorId === firstId && debt.creditorId === secondId) ||
+        (debt.debtorId === secondId && debt.creditorId === firstId)),
+  );
+}
+
+/**
+ * The net balance of each pair of people who aren't me and still have unpaid debts between
+ * them, with debts both ways cancelled out. A pair whose debts cancel exactly is still listed,
+ * at 0, so it can be cleared; it goes under whichever of the two comes first in PEOPLE.
+ */
+export function computePeerBalances(debts: DebtEntry[]): PeerBalance[] {
+  const order = (id: number) => PEOPLE.findIndex((person) => person.id === id);
+  // Keyed by the pair in PEOPLE order; positive: the first owes the second.
+  const nets = new Map<string, { first: number; second: number; net: number }>();
+
+  for (const debt of debts) {
+    if (debt.paid || debt.debtorId === 'me' || debt.creditorId === 'me') continue;
+    if (debt.debtorId === debt.creditorId || debt.amount <= 0) continue;
+
+    const debtorFirst = order(debt.debtorId) < order(debt.creditorId);
+    const first = debtorFirst ? debt.debtorId : debt.creditorId;
+    const second = debtorFirst ? debt.creditorId : debt.debtorId;
+    const key = `${first}|${second}`;
+    const pair = nets.get(key) ?? { first, second, net: 0 };
+    pair.net += debtorFirst ? debt.amount : -debt.amount;
+    nets.set(key, pair);
+  }
+
+  const balances: PeerBalance[] = [];
+  for (const { first, second, net } of nets.values()) {
+    const firstPerson = PEOPLE.find((person) => person.id === first);
+    const secondPerson = PEOPLE.find((person) => person.id === second);
+    if (!firstPerson || !secondPerson) continue;
+
+    const rounded = Math.round(net * 100) / 100;
+    balances.push(
+      rounded < 0
+        ? { debtor: secondPerson, creditor: firstPerson, netOwed: -rounded }
+        : { debtor: firstPerson, creditor: secondPerson, netOwed: rounded },
+    );
+  }
+  return balances;
 }
 
 /**

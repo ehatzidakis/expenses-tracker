@@ -111,4 +111,38 @@ describe('groupSettlements', () => {
     expect(group.first).toBeUndefined();
     expect(group.last).toBeUndefined();
   });
+
+  it('groups a settle-up between two other people as one, whichever way each debt ran', () => {
+    // PEOPLE order: Stavi (1), Harry (3), Alex (2).
+    const groups = groupSettlements([
+      record({ id: '1', debtorId: 1, creditorId: 3, amount: 10 }),
+      record({ id: '2', debtorId: 3, creditorId: 1, amount: 4 }),
+    ]);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({
+      counterpartId: 1,
+      peerId: 3,
+      counterpartOwedPeer: 10,
+      peerOwedCounterpart: 4,
+      owedToMe: 0,
+      iOwed: 0,
+      net: 6,
+      total: 14,
+    });
+  });
+
+  it('keeps a settle-up with me apart from one between two other people at the same time', () => {
+    const groups = groupSettlements([
+      record({ id: '1', debtorId: 1, creditorId: 'me', amount: 5 }),
+      record({ id: '2', debtorId: 1, creditorId: 3, amount: 10 }),
+    ]);
+
+    expect(groups).toHaveLength(2);
+    expect(groups.find((group) => group.peerId === undefined)).toMatchObject({
+      counterpartId: 1,
+      net: 5,
+    });
+    expect(groups.find((group) => group.peerId === 3)).toMatchObject({ counterpartId: 1, net: 10 });
+  });
 });
