@@ -95,6 +95,24 @@ describe('UtilitySumComponent', () => {
     expect(row('Mobile').querySelector('.household-average')).toBeNull();
   });
 
+  it('opens the Electricity page from Energy, and still expands the others in place', async () => {
+    const opened = vi.fn();
+    component.openElectricity.subscribe(opened);
+    const row = (label: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('li button')].find((button) =>
+        button.textContent?.includes(label),
+      ) as HTMLButtonElement;
+
+    row('Energy').click();
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(component.expandedUtility()).toBeNull();
+    expect(row('Energy').hasAttribute('aria-expanded')).toBe(false);
+
+    row('Internet').click();
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(component.expandedUtility()).toBe('Internet');
+  });
+
   it('shows skeleton rows, not "No bills yet", while the totals load', async () => {
     fetchCategoryStats.mockReturnValue(new Promise(() => undefined));
     TestBed.inject(QueryClient).clear();

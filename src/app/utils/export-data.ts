@@ -28,6 +28,17 @@ export const TRANSACTION_COLUMNS = [
   'splitPaidPersonIds',
 ] as const;
 
+export const ELECTRICITY_COLUMNS = [
+  'id',
+  'from',
+  'to',
+  'kwh',
+  'powerCost',
+  'totalCost',
+  'provider',
+  'program',
+] as const;
+
 export const ADJUSTMENT_COLUMNS = [
   'id',
   'title',
@@ -113,7 +124,7 @@ export function buildFullBackup(input: {
   };
 }
 
-export function exportFilename(scope: 'monthly' | 'transactions' | 'adjustments' | 'backup', format: 'csv' | 'json', monthName?: string): string {
+export function exportFilename(scope: 'monthly' | 'transactions' | 'adjustments' | 'electricity' | 'backup', format: 'csv' | 'json', monthName?: string): string {
   const month = monthName?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const base = scope === 'monthly' && month ? `expenses-report-${month}` : `expenses-${scope}`;
   return `${base}.${format}`;

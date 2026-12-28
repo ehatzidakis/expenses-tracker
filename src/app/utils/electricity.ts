@@ -1,4 +1,5 @@
 import { ElectricityBill } from '../models/electricity.model';
+import { shortDate } from './confirm-text';
 
 const DAY_MS = 86_400_000;
 const YEAR_DAYS = 365;
@@ -206,4 +207,17 @@ const OTHER_PROVIDER = 'var(--color-ink-4)';
 export function providerColors(bills: BillView[]): Map<string, string> {
   const names = [...new Set(bills.map((bill) => bill.provider))];
   return new Map(names.map((name, i) => [name, PROVIDER_COLORS[i] ?? OTHER_PROVIDER]));
+}
+
+/** "20 Nov – 21 Dec 2026", with both years when they differ. */
+export function dateRange(from: string, to: string): string {
+  const end = shortDate(to);
+  const start = shortDate(from);
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  return `${sameYear ? start.replace(/ \d{4}$/, '') : start} – ${end}`;
+}
+
+/** "Alpha · Fixed", or just the provider when the program isn't known. */
+export function programName(item: { provider: string; program: string }): string {
+  return item.program ? `${item.provider} · ${item.program}` : item.provider;
 }

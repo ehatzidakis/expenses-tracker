@@ -16,6 +16,7 @@ import { SEGMENT_BASE, SEGMENT_FRAME, SEGMENT_OFF, SEGMENT_ON } from '../../util
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { MonthChartComponent } from './month-chart';
 import { CategorySwingsComponent } from './category-swings';
+import { ElectricityPageComponent } from '../electricity-page/electricity-page';
 import { UtilitySumComponent } from '../utility-sum-component/utility-sum-component';
 import { CategoryAverageComponent } from '../category-average/category-average';
 import { AllTimeViewComponent } from '../all-time-view/all-time-view';
@@ -66,12 +67,16 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
     MonthChartComponent,
     CategorySwingsComponent,
     UtilitySumComponent,
+    ElectricityPageComponent,
     CategoryAverageComponent,
     AllTimeViewComponent,
     TypicalMonthGridComponent,
   ],
   host: { class: 'flex flex-col gap-6' },
   template: `
+    @if (electricityOpen()) {
+      <app-electricity-page (back)="closeElectricity()" />
+    } @else {
     <div role="tablist" aria-label="Overview" class="grid grid-cols-3 border-b border-ink/10">
       @for (option of sections; track option.id) {
         <button
@@ -104,7 +109,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
         aria-labelledby="overview-tab-costs"
         class="flex flex-col gap-6"
       >
-        <app-utility-sum />
+        <app-utility-sum (openElectricity)="openElectricity()" />
         <app-category-average />
       </div>
     } @else {
@@ -296,6 +301,7 @@ const TAB_OFF = 'text-ink-3 hover:text-ink';
         }
       </div>
     }
+    }
   `,
 })
 export class OverviewPageComponent {
@@ -309,6 +315,9 @@ export class OverviewPageComponent {
   protected readonly sections = SECTIONS;
 
   readonly section = signal<OverviewSection>('alltime');
+  /** The Electricity page, opened from Typical costs › Energy, stands in for the tabs. */
+  readonly electricityOpen = signal(false);
+  private costsScroll = 0;
   readonly range = signal<ChartRange>('all');
   readonly view = signal<ChartView>('spent');
   readonly selectedId = signal<string | null>(null);
@@ -363,6 +372,18 @@ export class OverviewPageComponent {
       .map((row) => categoryLabel(row.name))
       .join(', '),
   );
+
+  openElectricity(): void {
+    this.costsScroll = window.scrollY;
+    this.electricityOpen.set(true);
+    window.scrollTo(0, 0);
+  }
+
+  closeElectricity(): void {
+    this.electricityOpen.set(false);
+    // Once the tabs are back on the page, return to where Energy was tapped.
+    requestAnimationFrame(() => window.scrollTo(0, this.costsScroll));
+  }
 
   segment(active: boolean): string {
     return `${SEGMENT_BASE} ${active ? SEGMENT_ON : SEGMENT_OFF}`;

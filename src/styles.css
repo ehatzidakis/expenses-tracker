@@ -45,6 +45,10 @@
   --color-cherry-fill: #b3192b;
   --color-cherry-deep: #3a1210;
 
+  /* Electricity providers on the chart: blue and plum, checked for colour-blind readers. */
+  --color-provider-1: #6a94dc;
+  --color-provider-2: #b5688f;
+
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji';
   --font-wide: 'Archivo', ui-sans-serif, system-ui, sans-serif;

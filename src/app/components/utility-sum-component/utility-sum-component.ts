@@ -1,4 +1,4 @@
-import { Component, inject, computed, signal } from '@angular/core';
+import { Component, inject, computed, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import { TransactionService, categoryStatKey } from '../../services/transaction-service';
@@ -80,8 +80,8 @@ interface UtilityAverage {
             <button
               type="button"
               class="flex min-h-14 w-full items-center justify-between gap-3 py-2.5 text-left cursor-pointer"
-              [attr.aria-expanded]="expandedUtility() === item.label"
-              (click)="toggleUtility(item.label)"
+              [attr.aria-expanded]="item.id === energyId ? null : expandedUtility() === item.label"
+              (click)="item.id === energyId ? openElectricity.emit() : toggleUtility(item.label)"
             >
               <span class="flex min-w-0 items-center gap-3">
                 <svg
@@ -146,6 +146,7 @@ interface UtilityAverage {
               </span>
                             <svg
                 class="size-3.5 shrink-0 text-ink-3 transition-transform duration-200"
+                [class.-rotate-90]="item.id === energyId"
                 [class.rotate-180]="expandedUtility() === item.label"
                 viewBox="0 0 20 20"
                 fill="currentColor"
@@ -176,6 +177,10 @@ interface UtilityAverage {
   `,
 })
 export class UtilitySumComponent {
+  /** Energy opens its own page, with its bills and this same list of expenses at the end. */
+  readonly openElectricity = output<void>();
+  protected readonly energyId = '12';
+
   protected readonly frame = SEGMENT_FRAME;
   protected readonly secondary = BUTTON_SECONDARY;
   protected readonly soloIcon = SOLO_ICON;

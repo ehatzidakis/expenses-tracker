@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import {
   ADJUSTMENT_COLUMNS,
+  ELECTRICITY_COLUMNS,
   exportFilename,
   serializeJson,
   toCsv,
@@ -8,6 +9,7 @@ import {
   toExportAdjustment,
   toExportTransaction,
 } from '../utils/export-data';
+import { ElectricityBill } from '../models/electricity.model';
 import { ExportAdjustment, ExportTransaction } from '../models/export.model';
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +37,20 @@ export class ExportService {
             ADJUSTMENT_COLUMNS,
           )
         : serializeJson(adjustments);
+
+    this.download(content, filename, format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json');
+    return filename;
+  }
+
+  downloadElectricity(bills: ElectricityBill[], format: 'csv' | 'json'): string {
+    const filename = exportFilename('electricity', format);
+    const content =
+      format === 'csv'
+        ? toCsv(
+            bills.map((bill) => ({ ...bill })),
+            ELECTRICITY_COLUMNS,
+          )
+        : serializeJson(bills);
 
     this.download(content, filename, format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json');
     return filename;

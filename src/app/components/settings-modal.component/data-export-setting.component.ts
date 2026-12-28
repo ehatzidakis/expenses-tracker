@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { ExportService } from '../../services/export.service';
 import { AdjustmentService } from '../../services/adjustment-service';
+import { ElectricityService } from '../../services/electricity.service';
 import { TransactionService } from '../../services/transaction-service';
 import { ExportAdjustment, ExportTransaction } from '../../models/export.model';
 import { Transaction } from '../../models/transaction.model';
@@ -49,6 +50,22 @@ import { BUTTON_SECONDARY } from '../../utils/pill-styles';
         >
           One-offs JSON
         </button>
+        <button
+          type="button"
+          (click)="downloadElectricity('csv')"
+          [disabled]="loading()"
+          [class]="secondary"
+        >
+          Electricity CSV
+        </button>
+        <button
+          type="button"
+          (click)="downloadElectricity('json')"
+          [disabled]="loading()"
+          [class]="secondary"
+        >
+          Electricity JSON
+        </button>
       </div>
 
       @if (loading()) {
@@ -68,6 +85,7 @@ export class DataExportSettingComponent {
   private readonly exportService = inject(ExportService);
   private readonly adjustmentService = inject(AdjustmentService);
   private readonly transactionService = inject(TransactionService);
+  private readonly electricityService = inject(ElectricityService);
 
   readonly loading = signal(false);
   readonly message = signal<string | null>(null);
@@ -92,6 +110,12 @@ export class DataExportSettingComponent {
         format,
       );
     });
+  }
+
+  async downloadElectricity(format: 'csv' | 'json'): Promise<void> {
+    await this.runExport(async () =>
+      this.exportService.downloadElectricity(await this.electricityService.fetchAll(), format),
+    );
   }
 
   private async runExport(action: () => Promise<string>): Promise<void> {
