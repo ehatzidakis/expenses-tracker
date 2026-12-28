@@ -111,6 +111,16 @@ describe('ElectricityPageComponent', () => {
     expect(el.querySelector('.year-row')?.textContent).toMatch(/€62\s+for 31 of 60 days/);
   });
 
+  it("says when a program's price comes from only some of its bills", async () => {
+    await render([BILLS[0], bill('2020-02-01', '2020-02-29', { totalCost: null })]);
+    const note = () => el.querySelector('.program-row')?.textContent;
+    expect(note()).toContain('Whole-bill price from 31 of 60 days');
+    expect(note()).not.toContain('Power price from');
+    query.data.set([BILLS[0]]);
+    await fixture.whenStable();
+    expect(note()).not.toContain('price from');
+  });
+
   it('compares prices with the year before only when every bill in both has one', async () => {
     const years = (first: number | null) => [
       bill('2020-01-02', '2020-06-30', { powerCost: first }),

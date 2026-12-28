@@ -216,7 +216,7 @@ function change(now: number | null, before: number | null | undefined): number |
         <h3 id="electricity-programs" class="text-[15px] font-medium text-ink">By program</h3>
         <ul class="divide-y divide-ink/10 border-y border-ink/10">
           @for (p of programs(); track name(p)) {
-            <li class="flex flex-col gap-2 py-3">
+            <li class="program-row flex flex-col gap-2 py-3">
               <div>
                 <p class="flex items-center gap-2 text-[15px] font-medium text-ink">
                   <span
@@ -248,6 +248,16 @@ function change(now: number | null, before: number | null | undefined): number |
                   <dd class="text-[13px] text-ink">{{ p.perDay | number: '1.1-1' }}</dd>
                 </div>
               </dl>
+              @if (p.powerPrice !== null && p.powerDays < p.days) {
+                <p class="ml-[18px] text-[12px] text-ink-3">
+                  Power price from {{ p.powerDays | number }} of {{ p.days | number }} days
+                </p>
+              }
+              @if (p.allInPrice !== null && p.totalDays < p.days) {
+                <p class="ml-[18px] text-[12px] text-ink-3">
+                  Whole-bill price from {{ p.totalDays | number }} of {{ p.days | number }} days
+                </p>
+              }
             </li>
           }
         </ul>
