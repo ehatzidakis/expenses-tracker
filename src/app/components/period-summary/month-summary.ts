@@ -38,7 +38,7 @@ import { MonthTiming, ordinal } from '../../utils/period-pace';
           <p
             class="type-wide text-[length:calc(22px*var(--fit,1))] font-semibold leading-none whitespace-nowrap"
             [class]="saved() >= 0 ? 'text-avocado' : 'text-cherry'"
-            appSensitive="xs"
+            appSensitive="sm"
           >
             {{ saved() < 0 ? '−' : '' }}€{{ abs(saved()) | number: '1.2-2' }}
           </p>
