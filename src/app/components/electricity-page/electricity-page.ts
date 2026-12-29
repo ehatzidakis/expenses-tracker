@@ -31,6 +31,13 @@ const MODES: ReadonlyArray<{ id: ElectricityChartMode; label: string }> = [
   { id: 'price', label: '€/kWh' },
 ];
 
+type Breakdown = 'month' | 'year' | 'program';
+const BREAKDOWNS: ReadonlyArray<{ id: Breakdown; label: string }> = [
+  { id: 'month', label: 'By month' },
+  { id: 'year', label: 'By year' },
+  { id: 'program', label: 'By program' },
+];
+
 /** Bills listed before "Show all": about a year. */
 const FIRST_BILLS = 12;
 
@@ -212,135 +219,151 @@ function change(now: number | null, before: number | null | undefined): number |
         />
       </section>
 
-      @if (averages(); as avg) {
-        <section aria-labelledby="electricity-months" class="flex flex-col gap-2">
-          <h3 id="electricity-months" class="text-[15px] font-medium text-ink">By month</h3>
-          <div class="border-t border-ink/10">
-            <div
-              class="average-month flex min-h-14 items-center justify-between gap-3 border-b border-ink/10 py-2.5"
+      <section aria-label="Averages and totals" class="flex flex-col gap-3">
+        <div
+          role="group"
+          aria-label="Break down"
+          [class]="frame + (breakdowns().length === 3 ? ' grid-cols-3' : ' grid-cols-2')"
+        >
+          @for (option of breakdowns(); track option.id) {
+            <button
+              type="button"
+              [class]="segment(shownBreakdown() === option.id)"
+              [attr.aria-pressed]="shownBreakdown() === option.id"
+              (click)="breakdown.set(option.id)"
             >
-              <div class="min-w-0">
-                <p class="text-[15px] font-medium text-ink">Average month</p>
-                <p class="text-[12px] text-ink-3">
-                  {{ avg.overall.count }} full {{ avg.overall.count === 1 ? 'month' : 'months' }} since June 2024
-                </p>
-              </div>
-              <div class="shrink-0 text-right">
-                <p class="text-[13px] text-ink">
-                  {{ avg.overall.kwh | number: '1.0-0' }} kWh
-                  @if (avg.overall.cost !== null) {
-                    · €{{ avg.overall.cost | number: '1.2-2' }}
-                  }
-                </p>
-                @if (avg.overall.allInPrice !== null) {
-                  <p class="text-[12px] text-ink-3">€{{ avg.overall.allInPrice | number: '1.3-3' }} per kWh</p>
-                }
-              </div>
-            </div>
-            <ul class="grid grid-cols-2 gap-x-4">
-              @for (m of avg.months; track m.month) {
-                <li class="month-average min-w-0 border-b border-ink/10 py-2.5">
-                  <p class="flex items-baseline justify-between gap-2">
-                    <span class="text-[15px] font-medium text-ink">{{ monthName(m.month) }}</span>
-                    <span class="shrink-0 text-[12px] text-ink-3">
-                      {{ m.count }} {{ m.count === 1 ? 'year' : 'years' }}
-                    </span>
-                  </p>
-                  <p class="mt-0.5 text-[13px] text-ink">
-                    {{ m.kwh | number: '1.0-0' }} kWh
-                    @if (m.cost !== null) {
-                      <span class="text-ink-2">· €{{ m.cost | number: '1.2-2' }}</span>
+              {{ option.label }}
+            </button>
+          }
+        </div>
+
+        @switch (shownBreakdown()) {
+          @case ('month') {
+            @if (averages(); as avg) {
+              <div class="border-t border-ink/10">
+                <div
+                  class="average-month flex min-h-14 items-center justify-between gap-3 border-b border-ink/10 py-2.5"
+                >
+                  <div class="min-w-0">
+                    <p class="text-[15px] font-medium text-ink">Average month</p>
+                    <p class="text-[12px] text-ink-3">
+                      {{ avg.overall.count }} full {{ avg.overall.count === 1 ? 'month' : 'months' }} since June 2024
+                    </p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <p class="text-[13px] text-ink">
+                      {{ avg.overall.kwh | number: '1.0-0' }} kWh
+                      @if (avg.overall.cost !== null) {
+                        · €{{ avg.overall.cost | number: '1.2-2' }}
+                      }
+                    </p>
+                    @if (avg.overall.allInPrice !== null) {
+                      <p class="text-[12px] text-ink-3">€{{ avg.overall.allInPrice | number: '1.3-3' }} per kWh</p>
                     }
-                  </p>
+                  </div>
+                </div>
+                <ul class="grid grid-cols-2 gap-x-4">
+                  @for (m of avg.months; track m.month) {
+                    <li class="month-average min-w-0 border-b border-ink/10 py-2.5">
+                      <p class="flex items-baseline justify-between gap-2">
+                        <span class="text-[15px] font-medium text-ink">{{ monthName(m.month) }}</span>
+                        <span class="shrink-0 text-[12px] text-ink-3">
+                          {{ m.count }} {{ m.count === 1 ? 'year' : 'years' }}
+                        </span>
+                      </p>
+                      <p class="mt-0.5 text-[13px] text-ink">
+                        {{ m.kwh | number: '1.0-0' }} kWh
+                        @if (m.cost !== null) {
+                          <span class="text-ink-2">· €{{ m.cost | number: '1.2-2' }}</span>
+                        }
+                      </p>
+                    </li>
+                  }
+                </ul>
+              </div>
+              <p class="text-[12px] text-ink-3">Costs are for the whole bill.</p>
+            }
+          }
+          @case ('year') {
+            <ul class="divide-y divide-ink/10 border-y border-ink/10">
+              @for (y of years(); track y.year) {
+                <li class="year-row flex min-h-14 items-center justify-between gap-3 py-2.5">
+                  <div class="min-w-0">
+                    <p class="text-[15px] font-medium text-ink">{{ y.year }}</p>
+                    <p class="text-[12px] text-ink-3">
+                      @if (y.complete) {
+                        Whole year
+                      } @else {
+                        {{ y.days }} days, {{ shortRange(y.from, y.to) }}
+                      }
+                    </p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <p class="text-[13px] text-ink">{{ y.kwh | number: '1.0-0' }} kWh</p>
+                    <p class="text-[12px] text-ink-3">
+                      {{ y.perDay | number: '1.1-1' }} a day
+                      @if (y.totalCost !== null) {
+                        · €{{ y.totalCost | number: '1.0-0' }}
+                        @if (y.totalDays < y.days) {
+                          for {{ y.totalDays }} of {{ y.days }} days
+                        }
+                      }
+                    </p>
+                  </div>
                 </li>
               }
             </ul>
-          </div>
-          <p class="text-[12px] text-ink-3">Costs are for the whole bill.</p>
-        </section>
-      }
-
-      <section aria-labelledby="electricity-years" class="flex flex-col gap-2">
-        <h3 id="electricity-years" class="text-[15px] font-medium text-ink">By year</h3>
-        <ul class="divide-y divide-ink/10 border-y border-ink/10">
-          @for (y of years(); track y.year) {
-            <li class="year-row flex min-h-14 items-center justify-between gap-3 py-2.5">
-              <div class="min-w-0">
-                <p class="text-[15px] font-medium text-ink">{{ y.year }}</p>
-                <p class="text-[12px] text-ink-3">
-                  @if (y.complete) {
-                    Whole year
-                  } @else {
-                    {{ y.days }} days, {{ shortRange(y.from, y.to) }}
-                  }
-                </p>
-              </div>
-              <div class="shrink-0 text-right">
-                <p class="text-[13px] text-ink">{{ y.kwh | number: '1.0-0' }} kWh</p>
-                <p class="text-[12px] text-ink-3">
-                  {{ y.perDay | number: '1.1-1' }} a day
-                  @if (y.totalCost !== null) {
-                    · €{{ y.totalCost | number: '1.0-0' }}
-                    @if (y.totalDays < y.days) {
-                      for {{ y.totalDays }} of {{ y.days }} days
-                    }
-                  }
-                </p>
-              </div>
-            </li>
           }
-        </ul>
-      </section>
-
-      <section aria-labelledby="electricity-programs" class="flex flex-col gap-2">
-        <h3 id="electricity-programs" class="text-[15px] font-medium text-ink">By program</h3>
-        <ul class="divide-y divide-ink/10 border-y border-ink/10">
-          @for (p of programs(); track name(p)) {
-            <li class="program-row flex flex-col gap-2 py-3">
-              <div>
-                <p class="flex items-center gap-2 text-[15px] font-medium text-ink">
-                  <span
-                    class="size-2.5 shrink-0 rounded-[2px]"
-                    [style.background]="colors().get(p.provider)"
-                    aria-hidden="true"
-                  ></span>
-                  {{ name(p) }}
-                </p>
-                <p class="ml-[18px] text-[12px] text-ink-3">
-                  {{ range(p.from, p.to) }} · {{ p.count }} {{ p.count === 1 ? 'bill' : 'bills' }}
-                </p>
-              </div>
-              <dl class="ml-[18px] grid grid-cols-3 gap-3">
-                <div class="flex flex-col-reverse">
-                  <dt class="text-[12px] text-ink-3">power / kWh</dt>
-                  <dd class="text-[13px] text-ink">
-                    {{ p.powerPrice === null ? '–' : '€' + (p.powerPrice | number: '1.3-3') }}
-                  </dd>
-                </div>
-                <div class="flex flex-col-reverse">
-                  <dt class="text-[12px] text-ink-3">whole bill / kWh</dt>
-                  <dd class="text-[13px] text-ink">
-                    {{ p.allInPrice === null ? '–' : '€' + (p.allInPrice | number: '1.3-3') }}
-                  </dd>
-                </div>
-                <div class="flex flex-col-reverse">
-                  <dt class="text-[12px] text-ink-3">kWh a day</dt>
-                  <dd class="text-[13px] text-ink">{{ p.perDay | number: '1.1-1' }}</dd>
-                </div>
-              </dl>
-              @if (p.powerPrice !== null && p.powerDays < p.days) {
-                <p class="ml-[18px] text-[12px] text-ink-3">
-                  Power price from {{ p.powerDays | number }} of {{ p.days | number }} days
-                </p>
+          @case ('program') {
+            <ul class="divide-y divide-ink/10 border-y border-ink/10">
+              @for (p of programs(); track name(p)) {
+                <li class="program-row flex flex-col gap-2 py-3">
+                  <div>
+                    <p class="flex items-center gap-2 text-[15px] font-medium text-ink">
+                      <span
+                        class="size-2.5 shrink-0 rounded-[2px]"
+                        [style.background]="colors().get(p.provider)"
+                        aria-hidden="true"
+                      ></span>
+                      {{ name(p) }}
+                    </p>
+                    <p class="ml-[18px] text-[12px] text-ink-3">
+                      {{ range(p.from, p.to) }} · {{ p.count }} {{ p.count === 1 ? 'bill' : 'bills' }}
+                    </p>
+                  </div>
+                  <dl class="ml-[18px] grid grid-cols-3 gap-3">
+                    <div class="flex flex-col-reverse">
+                      <dt class="text-[12px] text-ink-3">power / kWh</dt>
+                      <dd class="text-[13px] text-ink">
+                        {{ p.powerPrice === null ? '–' : '€' + (p.powerPrice | number: '1.3-3') }}
+                      </dd>
+                    </div>
+                    <div class="flex flex-col-reverse">
+                      <dt class="text-[12px] text-ink-3">whole bill / kWh</dt>
+                      <dd class="text-[13px] text-ink">
+                        {{ p.allInPrice === null ? '–' : '€' + (p.allInPrice | number: '1.3-3') }}
+                      </dd>
+                    </div>
+                    <div class="flex flex-col-reverse">
+                      <dt class="text-[12px] text-ink-3">kWh a day</dt>
+                      <dd class="text-[13px] text-ink">{{ p.perDay | number: '1.1-1' }}</dd>
+                    </div>
+                  </dl>
+                  @if (p.powerPrice !== null && p.powerDays < p.days) {
+                    <p class="ml-[18px] text-[12px] text-ink-3">
+                      Power price from {{ p.powerDays | number }} of {{ p.days | number }} days
+                    </p>
+                  }
+                  @if (p.allInPrice !== null && p.totalDays < p.days) {
+                    <p class="ml-[18px] text-[12px] text-ink-3">
+                      Whole-bill price from {{ p.totalDays | number }} of {{ p.days | number }} days
+                    </p>
+                  }
+                </li>
               }
-              @if (p.allInPrice !== null && p.totalDays < p.days) {
-                <p class="ml-[18px] text-[12px] text-ink-3">
-                  Whole-bill price from {{ p.totalDays | number }} of {{ p.days | number }} days
-                </p>
-              }
-            </li>
+            </ul>
           }
-        </ul>
+        }
       </section>
     }
 
@@ -460,6 +483,8 @@ export class ElectricityPageComponent {
   readonly selectedId = signal<string | null>(null);
   /** Whether prices per kWh, at the top and in the chart, count the whole bill rather than power only. */
   readonly wholeBill = signal(false);
+  /** The list picked under the chart. */
+  readonly breakdown = signal<Breakdown>('month');
   readonly billsOpen = signal(false);
   readonly showAll = signal(false);
   readonly loggedOpen = signal(false);
@@ -472,6 +497,13 @@ export class ElectricityPageComponent {
   protected readonly years = computed(() => byYear(this.bills()));
   protected readonly averages = computed(() => monthlyAverages(this.bills()));
   protected readonly programs = computed(() => byProgram(this.bills()));
+  /** Months are left out until there is a full one to average. */
+  protected readonly breakdowns = computed(() =>
+    this.averages() ? BREAKDOWNS : BREAKDOWNS.filter((option) => option.id !== 'month'),
+  );
+  protected readonly shownBreakdown = computed(() =>
+    this.breakdown() === 'month' && !this.averages() ? 'year' : this.breakdown(),
+  );
 
   protected readonly year = computed(() => lastTwelveMonths(this.bills()));
   protected readonly useChange = computed(() => {

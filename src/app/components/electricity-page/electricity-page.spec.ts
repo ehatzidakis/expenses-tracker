@@ -77,7 +77,7 @@ describe('ElectricityPageComponent', () => {
     service.isTestCopy = false;
   });
 
-  it('shows the figures, chart, years, programs, bills and logged expenses in order', async () => {
+  it('shows the figures, chart, breakdown, bills and logged expenses in order', async () => {
     await render(BILLS);
     const text = el.textContent!;
     const order = ['kWh a day', 'By year', 'By program', 'Bills', 'Logged expenses'].map((t) =>
@@ -119,9 +119,28 @@ describe('ElectricityPageComponent', () => {
     ]);
   });
 
-  it('leaves the monthly averages out when no month since June 2024 is full', async () => {
+  it('switches between months, years and programs, one at a time', async () => {
+    await render([bill('2024-06-01', '2024-06-30')]);
+    const shown = () =>
+      ['.month-average', '.year-row', '.program-row'].map((s) => el.querySelectorAll(s).length);
+    const pressed = () =>
+      ['By month', 'By year', 'By program'].map((t) => button(t).getAttribute('aria-pressed'));
+    expect(shown()).toEqual([1, 0, 0]);
+    expect(pressed()).toEqual(['true', 'false', 'false']);
+    button('By year').click();
+    await fixture.whenStable();
+    expect(shown()).toEqual([0, 1, 0]);
+    button('By program').click();
+    await fixture.whenStable();
+    expect(shown()).toEqual([0, 0, 1]);
+    expect(pressed()).toEqual(['false', 'false', 'true']);
+  });
+
+  it('starts on years, without a month choice, when no month since June 2024 is full', async () => {
     await render(BILLS);
-    expect(el.textContent).not.toContain('By month');
+    expect(button('By month')).toBeUndefined();
+    expect(button('By year').getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('.year-row')).not.toBeNull();
   });
 
   it('lists the newest bill first, with a dash for an unknown price', async () => {
@@ -154,6 +173,8 @@ describe('ElectricityPageComponent', () => {
 
   it("says when a program's price comes from only some of its bills", async () => {
     await render([BILLS[0], bill('2020-02-01', '2020-02-29', { totalCost: null })]);
+    fixture.componentInstance.breakdown.set('program');
+    await fixture.whenStable();
     const note = () => el.querySelector('.program-row')?.textContent;
     expect(note()).toContain('Whole-bill price from 31 of 60 days');
     expect(note()).not.toContain('Power price from');
