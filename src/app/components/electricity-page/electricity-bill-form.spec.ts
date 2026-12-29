@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ElectricityBill } from '../../models/electricity.model';
 import { ElectricityService } from '../../services/electricity.service';
+import { PrivacyService } from '../../services/privacy.service';
 import { TransactionService } from '../../services/transaction-service';
 import { ElectricityBillFormComponent } from './electricity-bill-form';
 
@@ -65,6 +66,17 @@ describe('ElectricityBillFormComponent', () => {
     vi.resetAllMocks();
     localStorage.clear();
     fetchPageByCategory.mockResolvedValue({ items: [], lastDoc: null, hasMore: false });
+  });
+
+  it('stays readable in stealth mode, and still saves and deletes', async () => {
+    await render(january);
+    TestBed.inject(PrivacyService).enablePrivacyMode();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.blur-xs, .blur-sm, .blur-md')).toHaveLength(0);
+    expect(button('Save changes')!.disabled).toBe(false);
+    expect(button('Delete bill')!.disabled).toBe(false);
+    await submit();
+    expect(service.update).toHaveBeenCalledTimes(1);
   });
 
   it('starts a new bill the day after the last one, on the same program', async () => {

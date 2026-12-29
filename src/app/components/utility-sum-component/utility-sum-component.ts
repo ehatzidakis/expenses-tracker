@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import { TransactionService, categoryStatKey } from '../../services/transaction-service';
 import { PagedEntriesListComponent } from '../paged-entries-list/paged-entries-list';
-import { SensitiveDirective } from '../../utils/sensitive.directive';
 import {
   BUTTON_SECONDARY,
   SEGMENT_BASE,
@@ -28,7 +27,7 @@ interface UtilityAverage {
 @Component({
   selector: 'app-utility-sum',
   standalone: true,
-  imports: [CommonModule, PagedEntriesListComponent, SensitiveDirective],
+  imports: [CommonModule, PagedEntriesListComponent],
   template: `
     <section aria-labelledby="costs-bills" class="flex flex-col gap-2">
       <div class="flex items-center justify-between gap-3">
@@ -106,7 +105,7 @@ interface UtilityAverage {
                 @if (item.count > 0 && item.id !== '18' && item.id !== '17') {
                   <span class="flex items-center justify-end gap-2 text-[13px] tabular-nums">
                     <span class="solo-average flex items-center gap-1 text-ink">
-                      <span appSensitive="xs">€{{ item.average | number: '1.2-2' }}</span>
+                      €{{ item.average | number: '1.2-2' }}
                       <svg
                         class="size-3.5 shrink-0 text-ink-3"
                         fill="none"
@@ -122,7 +121,7 @@ interface UtilityAverage {
                     @if (item.householdAverage !== null) {
                       <span class="h-3.5 w-px bg-ink/20" aria-hidden="true"></span>
                       <span class="household-average flex items-center gap-1 text-ink-2">
-                        <span appSensitive="xs">€{{ item.householdAverage | number: '1.2-2' }}</span>
+                        €{{ item.householdAverage | number: '1.2-2' }}
                         <svg
                           class="size-4 shrink-0 text-ink-3"
                           fill="none"

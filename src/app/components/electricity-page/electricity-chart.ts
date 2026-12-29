@@ -16,7 +16,6 @@ import { scaleBand, scaleLinear } from 'd3-scale';
 import { shortDate } from '../../utils/confirm-text';
 import { column, rect } from '../../utils/chart-shapes';
 import { BillView, billColumns, providerColors } from '../../utils/electricity';
-import { SensitiveDirective } from '../../utils/sensitive.directive';
 
 const HEIGHT = 206;
 const PAD = { top: 22, right: 4, bottom: 36, left: 0 };
@@ -52,7 +51,7 @@ const TITLES: Record<ElectricityChartMode, string> = {
 @Component({
   selector: 'app-electricity-chart',
   standalone: true,
-  imports: [DecimalPipe, SensitiveDirective],
+  imports: [DecimalPipe],
   host: { class: 'block' },
   template: `
     <div class="relative flex">
@@ -68,7 +67,6 @@ const TITLES: Record<ElectricityChartMode, string> = {
             <span
               class="absolute right-2 -translate-y-1/2 text-[11px] leading-none text-ink-3 tabular-nums"
               [style.top.px]="tick.y"
-              appSensitive="xs"
               >{{ tick.label }}</span
             >
           }
@@ -138,7 +136,6 @@ const TITLES: Record<ElectricityChartMode, string> = {
                   text-anchor="middle"
                   class="fill-ink-2 stroke-ground text-[11px] font-medium tabular-nums [paint-order:stroke]"
                   stroke-width="3"
-                  appSensitive="xs"
                 >
                   {{ bar.valueLabel }}
                 </text>
@@ -232,10 +229,10 @@ const TITLES: Record<ElectricityChartMode, string> = {
               <td>{{ bill.provider }}, {{ bill.program }}</td>
               <td>{{ bill.kwh | number: '1.0-0' }}</td>
               <td>{{ bill.perDay | number: '1.1-1' }}</td>
-              <td appSensitive="xs">{{ bill.powerCost === null ? 'Unknown' : '€' + (bill.powerCost | number: '1.2-2') }}</td>
-              <td appSensitive="xs">{{ bill.totalCost === null ? 'Unknown' : '€' + (bill.totalCost | number: '1.2-2') }}</td>
-              <td appSensitive="xs">{{ bill.powerPrice === null ? 'Unknown' : '€' + (bill.powerPrice | number: '1.3-3') }}</td>
-              <td appSensitive="xs">{{ bill.allInPrice === null ? 'Unknown' : '€' + (bill.allInPrice | number: '1.3-3') }}</td>
+              <td>{{ bill.powerCost === null ? 'Unknown' : '€' + (bill.powerCost | number: '1.2-2') }}</td>
+              <td>{{ bill.totalCost === null ? 'Unknown' : '€' + (bill.totalCost | number: '1.2-2') }}</td>
+              <td>{{ bill.powerPrice === null ? 'Unknown' : '€' + (bill.powerPrice | number: '1.3-3') }}</td>
+              <td>{{ bill.allInPrice === null ? 'Unknown' : '€' + (bill.allInPrice | number: '1.3-3') }}</td>
             </tr>
           }
         </tbody>

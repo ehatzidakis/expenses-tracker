@@ -2,14 +2,12 @@ import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { ElectricityBill, NewElectricityBill } from '../../models/electricity.model';
 import { ElectricityService } from '../../services/electricity.service';
-import { PrivacyService } from '../../services/privacy.service';
 import { TransactionService } from '../../services/transaction-service';
 import { shortDate } from '../../utils/confirm-text';
 import { shiftDateInputValue } from '../../utils/date-step';
 import { normalizeDecimalInput } from '../../utils/decimal-input';
 import { dateRange, daysBetween, overlapping } from '../../utils/electricity';
 import { BUTTON_PRIMARY, FIELD, FIELD_ERROR, FIELD_LABEL } from '../../utils/pill-styles';
-import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { DateStepperComponent } from '../date-stepper/date-stepper.component';
 import { todayDateInputValue } from '../create-transaction.component/create-transaction.models';
 import { EditFormShellComponent } from '../edit-form/edit-form-shell.component';
@@ -43,7 +41,7 @@ function parseNumber(text: string): number | null {
 @Component({
   selector: 'app-electricity-bill-form',
   standalone: true,
-  imports: [DecimalPipe, DateStepperComponent, EditFormShellComponent, SensitiveDirective],
+  imports: [DecimalPipe, DateStepperComponent, EditFormShellComponent],
   host: { class: 'block' },
   template: `
     <app-edit-form-shell
@@ -51,7 +49,7 @@ function parseNumber(text: string): number | null {
       [formInvalid]="false"
       [submitting]="submitting()"
       [deleting]="deleting()"
-      [privacyDisabled]="privacy.isPrivacyMode()"
+      [privacyDisabled]="false"
       [errorMessage]="errorMessage()"
       [showActions]="!!bill()"
       deleteLabel="Delete bill"
@@ -123,7 +121,6 @@ function parseNumber(text: string): number | null {
                 [value]="draft()[price.key]"
                 (input)="set(price.key, $event)"
                 class="w-full min-w-0 bg-transparent text-ink tabular-nums placeholder:text-ink-4 focus-visible:outline-none"
-                appSensitive
               />
             </div>
             @if (shown()[price.key]; as message) {
@@ -139,7 +136,7 @@ function parseNumber(text: string): number | null {
           (click)="patch({ total: '' + amount })"
         >
           Last electricity expense
-          <span appSensitive="xs">€{{ amount | number: '1.2-2' }}</span> · tap to use as the whole bill
+          €{{ amount | number: '1.2-2' }} · tap to use as the whole bill
         </button>
       }
 
@@ -177,7 +174,7 @@ function parseNumber(text: string): number | null {
         <button
           type="submit"
           [class]="primary + ' w-full'"
-          [disabled]="submitting() || privacy.isPrivacyMode()"
+          [disabled]="submitting()"
         >
           {{ submitting() ? 'Saving…' : 'Add bill' }}
         </button>
@@ -202,7 +199,6 @@ export class ElectricityBillFormComponent implements OnInit {
 
   private readonly electricity = inject(ElectricityService);
   private readonly transactions = inject(TransactionService);
-  protected readonly privacy = inject(PrivacyService);
 
   /** The bill to edit, or null to add one. */
   readonly bill = input.required<ElectricityBill | null>();
@@ -300,7 +296,7 @@ export class ElectricityBillFormComponent implements OnInit {
   async save(event: Event): Promise<void> {
     event.preventDefault();
     this.tried.set(true);
-    if (this.submitting() || this.privacy.isPrivacyMode() || Object.keys(this.errors()).length) return;
+    if (this.submitting() || Object.keys(this.errors()).length) return;
 
     const draft = this.draft();
     const values: NewElectricityBill = {

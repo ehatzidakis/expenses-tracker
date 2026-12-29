@@ -3,14 +3,13 @@ import { Component, effect, inject, input, output, signal } from '@angular/core'
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore/lite';
 import { Transaction } from '../../models/transaction.model';
 import { TransactionService } from '../../services/transaction-service';
-import { SensitiveDirective } from '../../utils/sensitive.directive';
 
 export type EntryListMode = 'category' | 'description';
 
 @Component({
   selector: 'app-paged-entries-list',
   standalone: true,
-  imports: [CommonModule, SensitiveDirective],
+  imports: [CommonModule],
   host: { class: 'block' },
   template: `
     <div class="mt-1 flex flex-col gap-3">
@@ -70,7 +69,7 @@ export type EntryListMode = 'category' | 'description';
                   </span>
                   <span class="mt-0.5 block text-[12px] text-ink-3">{{ entry.date | date: 'd MMM yyyy' }}</span>
                 </span>
-                <span class="shrink-0 text-[13px] font-medium text-ink tabular-nums" appSensitive="xs">
+                <span class="shrink-0 text-[13px] font-medium text-ink tabular-nums">
                   €{{ entry.amount | number: '1.2-2' }}
                 </span>
               </button>

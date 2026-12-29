@@ -7,6 +7,7 @@ import {
   byYear,
   figuresBetween,
   lastTwelveMonths,
+  monthlyAverages,
   overlapping,
   programName,
   providerColors,
@@ -226,6 +227,58 @@ describe('overlapping', () => {
   });
 });
 
+describe('monthlyAverages', () => {
+  const averages = (...bills: ReturnType<typeof bill>[]) => monthlyAverages(billViews(bills));
+
+  it('averages each calendar month over its years, and every month together', () => {
+    const { months, overall } = averages(
+      bill('2024-06-01', '2024-06-30', 300, { totalCost: 60 }),
+      bill('2025-06-01', '2025-06-30', 360, { totalCost: 120 }),
+      bill('2025-07-01', '2025-07-31', 620, { totalCost: 62 }),
+    )!;
+    expect(months.map((m) => [m.month, m.count, m.kwh, m.cost])).toEqual([
+      [5, 2, 330, 90],
+      [6, 1, 620, 62],
+    ]);
+    expect(overall.count).toBe(3);
+    expect(overall.kwh).toBeCloseTo(1280 / 3);
+    expect(overall.cost).toBeCloseTo(242 / 3);
+    expect(overall.allInPrice).toBeCloseTo(242 / 1280);
+  });
+
+  it('gives each month its own days of a bill, and skips months only partly billed', () => {
+    const { months } = averages(
+      bill('2024-05-21', '2024-06-20', 310),
+      bill('2024-06-21', '2024-07-20', 600),
+    )!;
+    expect(months).toHaveLength(1);
+    expect(months[0].month).toBe(5);
+    expect(months[0].kwh).toBeCloseTo(20 * 10 + 10 * 20);
+  });
+
+  it('starts at June 2024, when the bills became monthly', () => {
+    expect(averages(bill('2024-01-01', '2024-05-31', 900))).toBeNull();
+    const { overall } = averages(
+      bill('2024-05-01', '2024-05-31', 900),
+      bill('2024-06-01', '2024-06-30', 300),
+    )!;
+    expect([overall.count, overall.kwh]).toEqual([1, 300]);
+  });
+
+  it('takes the cost from only the months whose whole bill is known', () => {
+    const { months, overall } = averages(
+      bill('2024-06-01', '2024-06-30', 300),
+      bill('2025-06-01', '2025-06-30', 500, { totalCost: 100 }),
+      bill('2025-07-01', '2025-07-31', 310),
+    )!;
+    expect(months.map((m) => [m.kwh, m.cost])).toEqual([
+      [400, 100],
+      [310, null],
+    ]);
+    expect(overall.allInPrice).toBeCloseTo(0.2);
+  });
+});
+
 it('gives each provider a fixed colour by first appearance', () => {
   const colors = providerColors(
     billViews([
@@ -252,5 +305,6 @@ it('copes with no bills at all', () => {
   expect(byYear([])).toEqual([]);
   expect(byProgram([])).toEqual([]);
   expect(lastTwelveMonths([])).toBeNull();
+  expect(monthlyAverages([])).toBeNull();
   expect(figuresBetween([], '2020-01-01', '2020-12-31')).toBeNull();
 });

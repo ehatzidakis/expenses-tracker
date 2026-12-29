@@ -64,6 +64,11 @@ describe('ElectricityPageComponent', () => {
   const button = (text: string) =>
     [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
 
+  async function openBills(): Promise<void> {
+    fixture.componentInstance.billsOpen.set(true);
+    await fixture.whenStable();
+  }
+
   beforeEach(() => {
     localStorage.clear();
     query.isPending.set(false);
@@ -72,7 +77,7 @@ describe('ElectricityPageComponent', () => {
     service.isTestCopy = false;
   });
 
-  it('shows the figures, chart, years, programs, bills and logged expenses in order', async () => {
+  it('shows the figures, chart, breakdown, bills and logged expenses in order', async () => {
     await render(BILLS);
     const text = el.textContent!;
     const order = ['kWh a day', 'By year', 'By program', 'Bills', 'Logged expenses'].map((t) =>
@@ -84,8 +89,63 @@ describe('ElectricityPageComponent', () => {
     expect(text).not.toMatch(/NaN|Infinity|null|undefined/);
   });
 
+  it('keeps the bills closed until their row is tapped', async () => {
+    await render(BILLS);
+    const row = button('2 bills');
+    expect(row.textContent).toContain('Bills');
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelectorAll('.bill-row')).toHaveLength(0);
+    row.click();
+    await fixture.whenStable();
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelectorAll('.bill-row')).toHaveLength(2);
+    row.click();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.bill-row')).toHaveLength(0);
+  });
+
+  it('shows the average month and each calendar month, from June 2024 on', async () => {
+    await render([
+      bill('2024-06-01', '2024-06-30', { kwh: 300, totalCost: 60 }),
+      bill('2024-07-01', '2024-07-31', { kwh: 500, totalCost: 100 }),
+      bill('2025-06-01', '2025-06-30', { kwh: 400, totalCost: 80 }),
+    ]);
+    const text = (selector: string) =>
+      [...el.querySelectorAll(selector)].map((n) => n.textContent!.replace(/\s+/g, ' ').trim());
+    expect(text('.average-month')[0]).toMatch(/3 full months.*400 kWh.*€80\.00.*€0\.200 per kWh/);
+    expect(text('.month-average')).toEqual([
+      'June 2 years 350 kWh · €70.00',
+      'July 1 year 500 kWh · €100.00',
+    ]);
+  });
+
+  it('switches between months, years and programs, one at a time', async () => {
+    await render([bill('2024-06-01', '2024-06-30')]);
+    const shown = () =>
+      ['.month-average', '.year-row', '.program-row'].map((s) => el.querySelectorAll(s).length);
+    const pressed = () =>
+      ['By month', 'By year', 'By program'].map((t) => button(t).getAttribute('aria-pressed'));
+    expect(shown()).toEqual([1, 0, 0]);
+    expect(pressed()).toEqual(['true', 'false', 'false']);
+    button('By year').click();
+    await fixture.whenStable();
+    expect(shown()).toEqual([0, 1, 0]);
+    button('By program').click();
+    await fixture.whenStable();
+    expect(shown()).toEqual([0, 0, 1]);
+    expect(pressed()).toEqual(['false', 'false', 'true']);
+  });
+
+  it('starts on years, without a month choice, when no month since June 2024 is full', async () => {
+    await render(BILLS);
+    expect(button('By month')).toBeUndefined();
+    expect(button('By year').getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('.year-row')).not.toBeNull();
+  });
+
   it('lists the newest bill first, with a dash for an unknown price', async () => {
     await render(BILLS);
+    await openBills();
     const rows = [...el.querySelectorAll('.bill-row')].map((row) => row.textContent!);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain('29 Feb');
@@ -113,6 +173,8 @@ describe('ElectricityPageComponent', () => {
 
   it("says when a program's price comes from only some of its bills", async () => {
     await render([BILLS[0], bill('2020-02-01', '2020-02-29', { totalCost: null })]);
+    fixture.componentInstance.breakdown.set('program');
+    await fixture.whenStable();
     const note = () => el.querySelector('.program-row')?.textContent;
     expect(note()).toContain('Whole-bill price from 31 of 60 days');
     expect(note()).not.toContain('Power price from');
@@ -227,19 +289,17 @@ describe('ElectricityPageComponent', () => {
   it('keeps showing the bills when only a refresh failed', async () => {
     query.isError.set(true);
     await render(BILLS);
+    await openBills();
     expect(el.querySelectorAll('.bill-row')).toHaveLength(2);
   });
 
-  it('blurs every euro figure in stealth mode', async () => {
+  it('keeps every figure readable in stealth mode', async () => {
     await render(BILLS);
     TestBed.inject(PrivacyService).enablePrivacyMode();
+    await openBills();
     await fixture.whenStable();
-    const bare = [...el.querySelectorAll('*')].filter(
-      (node) =>
-        [...node.childNodes].some((n) => n.nodeType === 3 && /€\d/.test(n.textContent!)) &&
-        !node.closest('[class*="blur-"]'),
-    );
-    expect(bare.map((node) => node.textContent?.trim())).toEqual([]);
+    expect(el.textContent).toMatch(/€\d/);
+    expect(el.querySelectorAll('[class*="blur-"], .select-none')).toHaveLength(0);
   });
 
   it('says when it is showing the test copy', async () => {

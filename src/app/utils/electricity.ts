@@ -52,6 +52,27 @@ export interface ProgramFigures extends PeriodFigures {
   count: number;
 }
 
+/** The mean of some calendar months, counting only the ones with bills for every day. */
+export interface MonthlyAverage {
+  /** How many months it averages. */
+  count: number;
+  kwh: number;
+  /** € for the whole bill, over only the months where it is known; null when none are. */
+  cost: number | null;
+  /** € per kWh for the whole bill, over those same months. */
+  allInPrice: number | null;
+}
+
+export interface MonthlyAverages {
+  /** Every full month together. */
+  overall: MonthlyAverage;
+  /** One per calendar month (0–11) that has a full month in any year, January first. */
+  months: (MonthlyAverage & { month: number })[];
+}
+
+/** Bills are monthly from here on. Earlier ones cover months at a time and would flatten the averages. */
+const MONTHLY_FROM = { year: 2024, month: 5 };
+
 /** 'YYYY-MM-DD' as a day number. Date-only strings parse as UTC, so clock changes can't shift it. */
 function dayNumber(date: string): number {
   return Date.parse(date) / DAY_MS;
@@ -200,6 +221,37 @@ export function lastTwelveMonths(
   const before = window(end - YEAR_DAYS);
   if (!now) return null;
   return { now, before: before?.days === YEAR_DAYS && now.days === YEAR_DAYS ? before : null };
+}
+
+function averageOf(months: PeriodFigures[]): MonthlyAverage {
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+  const priced = months.filter((m) => m.totalCost !== null && m.totalDays === m.days);
+  const cost = priced.length ? mean(priced.map((m) => m.totalCost!)) : null;
+  return {
+    count: months.length,
+    kwh: mean(months.map((m) => m.kwh)),
+    cost,
+    allInPrice: cost === null ? null : cost / mean(priced.map((m) => m.kwh)),
+  };
+}
+
+/** What a month usually takes, or null before there is one full month of monthly bills. */
+export function monthlyAverages(bills: BillView[]): MonthlyAverages | null {
+  const end = Math.max(...bills.map(lastDay));
+  const full: (PeriodFigures & { month: number })[] = [];
+  for (let i = MONTHLY_FROM.month; ; i++) {
+    const first = Date.UTC(MONTHLY_FROM.year, i, 1) / DAY_MS;
+    const last = Date.UTC(MONTHLY_FROM.year, i + 1, 0) / DAY_MS;
+    if (last > end) break;
+    const figures = figuresBetween(bills, dateOf(first), dateOf(last));
+    if (figures?.days === last - first + 1) full.push({ ...figures, month: i % 12 });
+  }
+  if (!full.length) return null;
+  const months = [...new Set(full.map((m) => m.month))].sort((a, b) => a - b);
+  return {
+    overall: averageOf(full),
+    months: months.map((month) => ({ ...averageOf(full.filter((m) => m.month === month)), month })),
+  };
 }
 
 /** One row per calendar year, newest first. */
