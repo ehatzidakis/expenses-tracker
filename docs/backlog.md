@@ -208,7 +208,7 @@ The tab ids in code are now `monthly | overview | create | splitz | settings`; t
 
 **Acceptance criteria**
 
-- [ ] With stealth on, no readable euro amount appears on Monthly, SumUp, OneOffs, Charts, Create, the Splitzes modal or Settings.
+- [ ] With stealth on, no readable euro amount appears on Monthly, SumUp, OneOffs, Charts, Create, the Splitzes modal or Settings. (Overview › Typical costs and its Electricity page stay readable on purpose, decided Dec 2026.)
 - [ ] An automated check prevents regressions.
 - [ ] The commented-out PIN is removed.
 

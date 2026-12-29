@@ -19,7 +19,6 @@ import {
   SEGMENT_OFF,
   SEGMENT_ON,
 } from '../../utils/pill-styles';
-import { SensitiveDirective } from '../../utils/sensitive.directive';
 import { PagedEntriesListComponent } from '../paged-entries-list/paged-entries-list';
 import { SheetComponent } from '../sheet/sheet';
 import { ElectricityBillFormComponent } from './electricity-bill-form';
@@ -51,7 +50,6 @@ function change(now: number | null, before: number | null | undefined): number |
     ElectricityBillFormComponent,
     ElectricityChartComponent,
     PagedEntriesListComponent,
-    SensitiveDirective,
     SheetComponent,
   ],
   host: { class: 'flex flex-col gap-6' },
@@ -115,10 +113,7 @@ function change(now: number | null, before: number | null | undefined): number |
           <div class="year-price">
             @if (price(); as p) {
               <div class="flex items-center">
-                <p
-                  class="type-wide text-[30px] font-bold leading-none tracking-[-0.02em] text-ink"
-                  appSensitive
-                >
+                <p class="type-wide text-[30px] font-bold leading-none tracking-[-0.02em] text-ink">
                   €{{ p.value | number: '1.3-3' }}
                 </p>
                 @if (p.canSwap) {
@@ -192,7 +187,7 @@ function change(now: number | null, before: number | null | undefined): number |
             <p class="mt-0.5 text-[13px] text-ink-3">
               {{ name(bill) }} · {{ bill.days }} days · {{ bill.perDay | number: '1.1-1' }} kWh a day
             </p>
-            <p class="mt-0.5 text-[13px] text-ink-3" appSensitive="xs">
+            <p class="mt-0.5 text-[13px] text-ink-3">
               {{ bill.totalCost === null ? 'Whole bill unknown' : '€' + (bill.totalCost | number: '1.2-2') + ' bill' }}
               ·
               {{ bill.powerCost === null ? 'power unknown' : '€' + (bill.powerCost | number: '1.2-2') + ' power' }}
@@ -236,7 +231,7 @@ function change(now: number | null, before: number | null | undefined): number |
                 <p class="text-[12px] text-ink-3">
                   {{ y.perDay | number: '1.1-1' }} a day
                   @if (y.totalCost !== null) {
-                    · <span appSensitive="xs">€{{ y.totalCost | number: '1.0-0' }}</span>
+                    · €{{ y.totalCost | number: '1.0-0' }}
                     @if (y.totalDays < y.days) {
                       for {{ y.totalDays }} of {{ y.days }} days
                     }
@@ -269,13 +264,13 @@ function change(now: number | null, before: number | null | undefined): number |
               <dl class="ml-[18px] grid grid-cols-3 gap-3">
                 <div class="flex flex-col-reverse">
                   <dt class="text-[12px] text-ink-3">power / kWh</dt>
-                  <dd class="text-[13px] text-ink" appSensitive="xs">
+                  <dd class="text-[13px] text-ink">
                     {{ p.powerPrice === null ? '–' : '€' + (p.powerPrice | number: '1.3-3') }}
                   </dd>
                 </div>
                 <div class="flex flex-col-reverse">
                   <dt class="text-[12px] text-ink-3">whole bill / kWh</dt>
-                  <dd class="text-[13px] text-ink" appSensitive="xs">
+                  <dd class="text-[13px] text-ink">
                     {{ p.allInPrice === null ? '–' : '€' + (p.allInPrice | number: '1.3-3') }}
                   </dd>
                 </div>
@@ -317,7 +312,7 @@ function change(now: number | null, before: number | null | undefined): number |
                 </span>
                 <span class="shrink-0 text-right">
                   <span class="block text-[13px] text-ink">{{ bill.kwh | number: '1.0-0' }} kWh</span>
-                  <span class="block text-[12px] text-ink-3" appSensitive="xs">
+                  <span class="block text-[12px] text-ink-3">
                     {{ bill.powerCost === null ? '–' : '€' + (bill.powerCost | number: '1.2-2') }}
                     /
                     {{ bill.totalCost === null ? '–' : '€' + (bill.totalCost | number: '1.2-2') }}

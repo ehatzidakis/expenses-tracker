@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { vi } from 'vitest';
 import { UtilitySumComponent } from './utility-sum-component';
+import { PrivacyService } from '../../services/privacy.service';
 import { TransactionService } from '../../services/transaction-service';
 
 /** TanStack Query delivers results on a timer tick; wait for it, then for Angular. */
@@ -40,6 +41,14 @@ describe('UtilitySumComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     await settle(fixture);
+  });
+
+  it('keeps the averages readable in stealth mode', async () => {
+    TestBed.inject(PrivacyService).isPrivacyMode.set(true);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toMatch(/€\d/);
+    expect(el.querySelectorAll('[class*="blur-"], .select-none')).toHaveLength(0);
   });
 
   it('asks Firestore for one total per utility subcategory', () => {

@@ -230,16 +230,12 @@ describe('ElectricityPageComponent', () => {
     expect(el.querySelectorAll('.bill-row')).toHaveLength(2);
   });
 
-  it('blurs every euro figure in stealth mode', async () => {
+  it('keeps every figure readable in stealth mode', async () => {
     await render(BILLS);
     TestBed.inject(PrivacyService).enablePrivacyMode();
     await fixture.whenStable();
-    const bare = [...el.querySelectorAll('*')].filter(
-      (node) =>
-        [...node.childNodes].some((n) => n.nodeType === 3 && /€\d/.test(n.textContent!)) &&
-        !node.closest('[class*="blur-"]'),
-    );
-    expect(bare.map((node) => node.textContent?.trim())).toEqual([]);
+    expect(el.textContent).toMatch(/€\d/);
+    expect(el.querySelectorAll('[class*="blur-"], .select-none')).toHaveLength(0);
   });
 
   it('says when it is showing the test copy', async () => {

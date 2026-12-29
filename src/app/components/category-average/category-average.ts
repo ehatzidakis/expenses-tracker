@@ -8,7 +8,6 @@ import {
 } from '../../services/transaction-service';
 import { CATEGORY_META, getSubcategoryOptions } from '../../services/expense-state.service';
 import { PagedEntriesListComponent } from '../paged-entries-list/paged-entries-list';
-import { SensitiveDirective } from '../../utils/sensitive.directive';
 import {
   BUTTON_SECONDARY,
   SEGMENT_BASE,
@@ -30,7 +29,7 @@ interface CategoryAverage {
 @Component({
   selector: 'app-category-average',
   standalone: true,
-  imports: [CommonModule, PagedEntriesListComponent, SensitiveDirective],
+  imports: [CommonModule, PagedEntriesListComponent],
   template: `
     <section aria-labelledby="costs-purchase" class="flex flex-col gap-2">
       <div class="flex items-center justify-between gap-3">
@@ -93,7 +92,7 @@ interface CategoryAverage {
               </span>
               <span class="ml-auto shrink-0 text-right">
                 @if (item.count > 0) {
-                  <span class="block text-[13px] text-ink tabular-nums" appSensitive="xs">
+                  <span class="block text-[13px] text-ink tabular-nums">
                     €{{ item.average | number: '1.2-2' }}
                   </span>
                   <span class="block text-[12px] text-ink-3">each, on average</span>

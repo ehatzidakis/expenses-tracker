@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PagedEntriesListComponent } from './paged-entries-list';
+import { PrivacyService } from '../../services/privacy.service';
 import { TransactionService } from '../../services/transaction-service';
 
 describe('PagedEntriesListComponent', () => {
@@ -43,6 +44,21 @@ describe('PagedEntriesListComponent', () => {
     await fixture.whenStable();
 
     expect(transactionService.fetchPageByCategory).toHaveBeenCalledWith('Food', null, true, null);
+  });
+
+  it('keeps the amounts readable in stealth mode', async () => {
+    transactionService.fetchPageByCategory.mockResolvedValue({
+      items: [{ id: 'a', description: 'Bread', amount: 3, date: new Date(2020, 0, 5) }],
+      lastDoc: null,
+      hasMore: false,
+    });
+    TestBed.inject(PrivacyService).isPrivacyMode.set(true);
+    const el: HTMLElement = fixture.nativeElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.textContent).toContain('€3.00');
+    });
+    expect(el.querySelectorAll('[class*="blur-"], .select-none')).toHaveLength(0);
   });
 
   it('uses the selected subcategory id when fetching category entries', async () => {

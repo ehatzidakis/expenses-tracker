@@ -506,7 +506,7 @@ Motion uses one curve, expo-out (`cubic-bezier(0.16, 1, 0.3, 1)`). The only auth
 - **Do** put list rows straight on the walnut ground, split by 10% cream hairlines.
 - **Do** keep every tappable thing at least 44px in its smallest dimension, and every field 48px.
 - **Do** set money headlines and panel figures in wide Archivo, and every amount in tabular figures as € with two decimals.
-- **Do** mark every amount that stealth mode should hide with the sensitive directive.
+- **Do** mark every amount that stealth mode should hide with the sensitive directive. Overview › Typical costs and its Electricity page are the exception: their amounts always stay readable.
 - **Do** use the shared pill, segment, field, button, well and dialog styles instead of restyling them; when a new size is needed, add it as its own named style.
 - **Do** make an on/off setting the shared switch, with the whole row as the control.
 - **Do** open secondary surfaces in the shared bottom sheet, step into a sub-view inside the same sheet, and confirm in the centred dialog with Cancel first.
