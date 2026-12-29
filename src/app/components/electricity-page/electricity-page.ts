@@ -100,7 +100,7 @@ function change(now: number | null, before: number | null | undefined): number |
       </p>
     } @else {
       @if (year(); as y) {
-        <section aria-label="Last 12 months" class="grid grid-cols-2 gap-4">
+        <section aria-label="Last 12 months" class="grid grid-cols-2 gap-4 max-[380px]:grid-cols-[2fr_3fr]">
           <div>
             <p class="type-wide text-[30px] font-bold leading-none tracking-[-0.02em] text-ink">
               {{ y.now.perDay | number: '1.1-1' }}
@@ -112,16 +112,47 @@ function change(now: number | null, before: number | null | undefined): number |
               </p>
             }
           </div>
-          <div>
-            @if (y.now.powerPrice !== null) {
-              <p
-                class="type-wide text-[30px] font-bold leading-none tracking-[-0.02em] text-ink"
-                appSensitive
-              >
-                €{{ y.now.powerPrice | number: '1.3-3' }}
-              </p>
-              <p class="mt-2 text-[14px] text-ink-2">per kWh, power only</p>
-              @if (priceChange(); as c) {
+          <div class="year-price">
+            @if (price(); as p) {
+              <div class="flex items-center gap-0.5">
+                <p
+                  class="type-wide text-[30px] font-bold leading-none tracking-[-0.02em] text-ink"
+                  appSensitive
+                >
+                  €{{ p.value | number: '1.3-3' }}
+                </p>
+                @if (p.canSwap) {
+                  <!-- The negative margins keep the 44px target from pushing the figures apart. -->
+                  <button
+                    type="button"
+                    class="price-swap -my-2 -mr-2.5 flex size-11 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink cursor-pointer"
+                    [attr.aria-label]="p.whole ? 'Show power only per kWh' : 'Show the whole bill per kWh'"
+                    (click)="wholeBill.set(!p.whole)"
+                  >
+                    <!-- Half a turn lands the icon on itself, so it only moves when pressed. -->
+                    <svg
+                      class="h-4 w-6 transition-transform duration-200 motion-reduce:transition-none"
+                      [class.rotate-180]="p.whole"
+                      viewBox="0 0 24 16"
+                      aria-hidden="true"
+                    >
+                      @for (turn of [0, 180]; track turn) {
+                        <g [attr.transform]="'rotate(' + turn + ' 12 8)'">
+                          <path
+                            d="M5 4.2A5 5 0 0 1 8 3h8a5 5 0 0 1 4.9 4"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          />
+                          <path d="M18 6.4h6l-3 4z" fill="currentColor" />
+                        </g>
+                      }
+                    </svg>
+                  </button>
+                }
+              </div>
+              <p class="mt-2 text-[14px] text-ink-2">per kWh, {{ p.whole ? 'whole bill' : 'power only' }}</p>
+              @if (p.change; as c) {
                 <p class="mt-0.5 text-[12px]" [class]="c > 0 ? 'text-cherry' : 'text-avocado'">
                   {{ percent(c) }} than the year before
                 </p>
@@ -352,6 +383,8 @@ export class ElectricityPageComponent {
 
   readonly mode = signal<ElectricityChartMode>('kwh');
   readonly selectedId = signal<string | null>(null);
+  /** Whether the price per kWh at the top counts the whole bill rather than power only. */
+  readonly wholeBill = signal(false);
   readonly showAll = signal(false);
   readonly loggedOpen = signal(false);
   /** The open sheet: a bill to edit, or null inside it to add one. */
@@ -368,11 +401,20 @@ export class ElectricityPageComponent {
     const year = this.year();
     return year && change(year.now.perDay, year.before?.perDay);
   });
-  protected readonly priceChange = computed(() => {
+  /** The year's price per kWh: power only, or the whole bill once swapped (or when only that is known). */
+  protected readonly price = computed(() => {
     const year = this.year();
+    if (!year) return null;
+    const { powerPrice, allInPrice } = year.now;
+    const canSwap = powerPrice !== null && allInPrice !== null;
+    const whole = canSwap ? this.wholeBill() : powerPrice === null;
+    const field = whole ? 'allInPrice' : 'powerPrice';
+    const value = year.now[field];
+    if (value === null) return null;
     // A few priced bills can't stand for a whole year, so both years need every price.
-    const known = [year?.now, year?.before].every((y) => y && y.powerDays === y.days);
-    return year && known ? change(year.now.powerPrice, year.before?.powerPrice) : null;
+    const priced = whole ? 'totalDays' : 'powerDays';
+    const known = [year.now, year.before].every((y) => y && y[priced] === y.days);
+    return { value, whole, canSwap, change: known ? change(value, year.before?.[field]) : null };
   });
 
   /** The tapped bill, or the newest one. */

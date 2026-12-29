@@ -134,6 +134,61 @@ describe('ElectricityPageComponent', () => {
     expect(el.textContent!.match(/than the year before/g)).toHaveLength(1);
   });
 
+  describe('the price per kWh', () => {
+    const swap = () => el.querySelector<HTMLButtonElement>('.price-swap');
+    const price = () => el.querySelector('.year-price')!.textContent!.replace(/\s+/g, ' ');
+
+    it('swaps between power only and the whole bill', async () => {
+      await render([BILLS[0]]);
+      expect(price()).toContain('€0.100');
+      expect(price()).toContain('per kWh, power only');
+      expect(swap()!.getAttribute('aria-label')).toBe('Show the whole bill per kWh');
+
+      swap()!.click();
+      await fixture.whenStable();
+      expect(price()).toContain('€0.200');
+      expect(price()).toContain('per kWh, whole bill');
+      expect(swap()!.getAttribute('aria-label')).toBe('Show power only per kWh');
+
+      swap()!.click();
+      await fixture.whenStable();
+      expect(price()).toContain('power only');
+    });
+
+    it('compares the price it shows with the same price the year before', async () => {
+      await render([
+        bill('2020-01-02', '2020-12-31'),
+        bill('2021-01-01', '2021-12-31', { powerCost: 62, totalCost: 31 }),
+      ]);
+      expect(price()).toContain('100% more than the year before');
+      swap()!.click();
+      await fixture.whenStable();
+      expect(price()).toContain('50% less than the year before');
+    });
+
+    it('compares whole bills only when every bill in both years has a total', async () => {
+      await render([
+        bill('2020-01-02', '2020-06-30', { totalCost: null }),
+        bill('2020-07-01', '2020-12-31'),
+        bill('2021-01-01', '2021-12-31', { powerCost: 62 }),
+      ]);
+      expect(price()).toContain('than the year before');
+      swap()!.click();
+      await fixture.whenStable();
+      expect(price()).not.toContain('than the year before');
+    });
+
+    it('shows the one price it knows, with nothing to swap', async () => {
+      await render([bill('2020-01-01', '2020-01-31', { totalCost: null })]);
+      expect(price()).toContain('power only');
+      expect(swap()).toBeNull();
+      query.data.set([bill('2020-01-01', '2020-01-31', { powerCost: null })]);
+      await fixture.whenStable();
+      expect(price()).toContain('whole bill');
+      expect(swap()).toBeNull();
+    });
+  });
+
   it('explains itself with no bills, and still offers to add one', async () => {
     await render([]);
     expect(el.textContent).toContain('No bills yet');
