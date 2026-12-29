@@ -96,6 +96,8 @@ export interface BillColumn extends BillView {
   key: string;
   /** How many columns the bill is drawn as. */
   parts: number;
+  /** At least a column's worth of days before this one has no bill. */
+  gap: boolean;
 }
 
 /**
@@ -103,9 +105,11 @@ export interface BillColumn extends BillView {
  * so it becomes one equal column per month. Only the chart uses these: the bill itself is untouched.
  */
 export function billColumns(bills: BillView[]): BillColumn[] {
-  return bills.flatMap((bill) => {
+  return bills.flatMap((bill, index) => {
     const parts = Math.max(1, Math.round(bill.days / COLUMN_DAYS));
-    if (parts === 1) return [{ ...bill, key: bill.id, parts }];
+    const missing = index ? dayNumber(bill.from) - lastDay(bills[index - 1]) - 1 : 0;
+    const gap = Math.round(missing / COLUMN_DAYS) > 0;
+    if (parts === 1) return [{ ...bill, key: bill.id, parts, gap }];
     const share = (value: number | null) => (value === null ? null : value / parts);
     return Array.from({ length: parts }, (_, i) => {
       const middle = Math.floor(dayNumber(bill.from) + ((i + 0.5) * bill.days) / parts);
@@ -114,6 +118,7 @@ export function billColumns(bills: BillView[]): BillColumn[] {
         ...bill,
         key: `${bill.id}/${i}`,
         parts,
+        gap: gap && i === 0,
         kwh: bill.kwh / parts,
         powerCost: share(bill.powerCost),
         totalCost: share(bill.totalCost),

@@ -61,7 +61,7 @@ describe('billViews', () => {
 describe('billColumns', () => {
   it('keeps a monthly bill as one column', () => {
     const views = billViews([bill('2020-01-10', '2020-02-16', 380, { powerCost: 38, totalCost: 50 })]);
-    expect(billColumns(views)).toEqual([{ ...views[0], key: '2020-01-10', parts: 1 }]);
+    expect(billColumns(views)).toEqual([{ ...views[0], key: '2020-01-10', parts: 1, gap: false }]);
   });
 
   it('spreads a longer bill evenly over its months', () => {
@@ -88,6 +88,16 @@ describe('billColumns', () => {
   it('leaves unknown prices unknown', () => {
     const [column] = billColumns(billViews([bill('2020-01-01', '2020-02-29', 600)]));
     expect(column).toMatchObject({ parts: 2, powerCost: null, totalCost: null, otherCost: null });
+  });
+
+  it('marks the first column after missing months', () => {
+    const views = billViews([
+      bill('2020-01-01', '2020-02-29', 600),
+      // Two days missing: no column's worth, so no gap.
+      bill('2020-03-03', '2020-03-31', 300),
+      bill('2021-01-01', '2021-02-28', 600),
+    ]);
+    expect(billColumns(views).map((c) => c.gap)).toEqual([false, false, false, true, false]);
   });
 });
 

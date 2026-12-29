@@ -31,6 +31,9 @@ const DIM = 0.5;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** The empty slot before a column that follows missing months. */
+const gapKey = (key: string) => `gap/${key}`;
+
 /** What the columns measure: kWh a day, the bill in euros, or the energy's price per kWh. */
 export type ElectricityChartMode = 'kwh' | 'cost' | 'price';
 
@@ -43,7 +46,8 @@ const TITLES: Record<ElectricityChartMode, string> = {
 /**
  * One column per bill, coloured by provider. Cost stacks the energy (solid) under the other
  * charges (half strength). A bill of several months is spread over equal monthly columns, which are
- * selected together. Tapping a column selects its bill. Built like the month chart.
+ * selected together. Months with no bills leave one empty slot with a dashed line. Tapping a column
+ * selects its bill. Built like the month chart.
  */
 @Component({
   selector: 'app-electricity-chart',
@@ -92,6 +96,18 @@ const TITLES: Record<ElectricityChartMode, string> = {
               class="stroke-ink/10"
               stroke-width="1"
               shape-rendering="crispEdges"
+            />
+          }
+
+          @for (gap of gaps(); track gap.key) {
+            <line
+              [attr.x1]="gap.cx"
+              [attr.x2]="gap.cx"
+              [attr.y1]="pad.top"
+              [attr.y2]="height - pad.bottom"
+              class="chart-gap stroke-ink/40"
+              stroke-width="1"
+              stroke-dasharray="3 4"
             />
           }
 
@@ -188,6 +204,9 @@ const TITLES: Record<ElectricityChartMode, string> = {
       @if (spread()) {
         <span>Longer bills are spread evenly over their months</span>
       }
+      @if (gaps().length) {
+        <span>Dashed line: months with no bills</span>
+      }
     </p>
 
     <!-- The box clips it: a table ignores the 1px width of sr-only and would widen the page. -->
@@ -242,9 +261,13 @@ export class ElectricityChartComponent {
 
   private readonly columns = computed(() => billColumns(this.bills()));
   protected readonly spread = computed(() => this.columns().some((column) => column.parts > 1));
+  /** One slot per column, plus an empty one wherever months are missing. */
+  private readonly slots = computed(() =>
+    this.columns().flatMap(({ key, gap }) => (gap ? [gapKey(key), key] : [key])),
+  );
 
   readonly width = computed(() =>
-    Math.max(this.containerWidth(), this.columns().length * MIN_SLOT + PAD.right),
+    Math.max(this.containerWidth(), this.slots().length * MIN_SLOT + PAD.right),
   );
 
   readonly selectedIndex = computed(() => {
@@ -278,10 +301,17 @@ export class ElectricityChartComponent {
 
   private readonly x = computed(() =>
     scaleBand<string>()
-      .domain(this.columns().map((column) => column.key))
+      .domain(this.slots())
       .range([PAD.left, this.width() - PAD.right])
       .paddingOuter(0.05),
   );
+
+  protected readonly gaps = computed(() => {
+    const x = this.x();
+    return this.columns()
+      .filter((column) => column.gap)
+      .map(({ key }) => ({ key, cx: (x(gapKey(key)) ?? 0) + x.bandwidth() / 2 }));
+  });
 
   private readonly y = computed(() => {
     const top = Math.max(...this.columns().map((column) => this.value(column) ?? 0)) || 1;

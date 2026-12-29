@@ -125,6 +125,30 @@ describe('ElectricityChartComponent', () => {
     });
   });
 
+  describe('with months that have no bills', () => {
+    const SPLIT = billViews([
+      bill('2020-01-01', '2020-01-31', 'Alpha', 30),
+      bill('2020-02-01', '2020-02-29', 'Alpha', 30),
+      bill('2021-06-01', '2021-06-30', 'Alpha', 30),
+    ]);
+
+    it('leaves a marked space between the bills and explains it', async () => {
+      await render('kwh', SPLIT);
+      const [first, second, third] = fixture.componentInstance.bars().map((bar) => bar.cx);
+      expect(third - second).toBeCloseTo((second - first) * 2);
+      const lines = el.querySelectorAll('.chart-gap');
+      expect(lines).toHaveLength(1);
+      expect(Number(lines[0].getAttribute('x1'))).toBeCloseTo((second + third) / 2);
+      expect(el.textContent).toContain('no bills');
+    });
+
+    it('marks nothing when the bills follow on', async () => {
+      await render('kwh');
+      expect(el.querySelectorAll('.chart-gap')).toHaveLength(0);
+      expect(el.textContent).not.toContain('no bills');
+    });
+  });
+
   it('survives a single bill', async () => {
     await render('price', billViews([bill('2020-02-01', '2020-02-29', 'Alpha', null)]));
     expect(el.innerHTML).not.toContain('NaN');
