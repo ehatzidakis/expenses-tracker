@@ -15,7 +15,7 @@ import {
 import { scaleBand, scaleLinear } from 'd3-scale';
 import { shortDate } from '../../utils/confirm-text';
 import { column, rect } from '../../utils/chart-shapes';
-import { BillView, providerColors } from '../../utils/electricity';
+import { BillView, billColumns, providerColors } from '../../utils/electricity';
 import { SensitiveDirective } from '../../utils/sensitive.directive';
 
 const HEIGHT = 206;
@@ -31,6 +31,9 @@ const DIM = 0.5;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** The empty slot before a column that follows missing months. */
+const gapKey = (key: string) => `gap/${key}`;
+
 /** What the columns measure: kWh a day, the bill in euros, or the energy's price per kWh. */
 export type ElectricityChartMode = 'kwh' | 'cost' | 'price';
 
@@ -42,7 +45,9 @@ const TITLES: Record<ElectricityChartMode, string> = {
 
 /**
  * One column per bill, coloured by provider. Cost stacks the energy (solid) under the other
- * charges (half strength). Tapping a column selects that bill. Built like the month chart.
+ * charges (half strength). A bill of several months is spread over equal monthly columns, which are
+ * selected together. Months with no bills leave one empty slot with a dashed line. Tapping a column
+ * selects its bill. Built like the month chart.
  */
 @Component({
   selector: 'app-electricity-chart',
@@ -94,7 +99,19 @@ const TITLES: Record<ElectricityChartMode, string> = {
             />
           }
 
-          @for (bar of bars(); track bar.id) {
+          @for (gap of gaps(); track gap.key) {
+            <line
+              [attr.x1]="gap.cx"
+              [attr.x2]="gap.cx"
+              [attr.y1]="pad.top"
+              [attr.y2]="height - pad.bottom"
+              class="chart-gap stroke-ink/40"
+              stroke-width="1"
+              stroke-dasharray="3 4"
+            />
+          }
+
+          @for (bar of bars(); track bar.key) {
             @for (segment of bar.segments; track $index) {
               <path
                 [attr.d]="segment.path"
@@ -184,6 +201,12 @@ const TITLES: Record<ElectricityChartMode, string> = {
       @if (mode() === 'cost') {
         <span>Solid is power, faded is other charges</span>
       }
+      @if (spread()) {
+        <span>Longer bills are spread evenly over their months</span>
+      }
+      @if (gaps().length) {
+        <span>Dashed line: months with no bills</span>
+      }
     </p>
 
     <!-- The box clips it: a table ignores the 1px width of sr-only and would widen the page. -->
@@ -236,8 +259,15 @@ export class ElectricityChartComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly containerWidth = signal(314);
 
+  private readonly columns = computed(() => billColumns(this.bills()));
+  protected readonly spread = computed(() => this.columns().some((column) => column.parts > 1));
+  /** One slot per column, plus an empty one wherever months are missing. */
+  private readonly slots = computed(() =>
+    this.columns().flatMap(({ key, gap }) => (gap ? [gapKey(key), key] : [key])),
+  );
+
   readonly width = computed(() =>
-    Math.max(this.containerWidth(), this.bills().length * MIN_SLOT + PAD.right),
+    Math.max(this.containerWidth(), this.slots().length * MIN_SLOT + PAD.right),
   );
 
   readonly selectedIndex = computed(() => {
@@ -271,13 +301,20 @@ export class ElectricityChartComponent {
 
   private readonly x = computed(() =>
     scaleBand<string>()
-      .domain(this.bills().map((bill) => bill.id))
+      .domain(this.slots())
       .range([PAD.left, this.width() - PAD.right])
       .paddingOuter(0.05),
   );
 
+  protected readonly gaps = computed(() => {
+    const x = this.x();
+    return this.columns()
+      .filter((column) => column.gap)
+      .map(({ key }) => ({ key, cx: (x(gapKey(key)) ?? 0) + x.bandwidth() / 2 }));
+  });
+
   private readonly y = computed(() => {
-    const top = Math.max(...this.bills().map((bill) => this.value(bill) ?? 0)) || 1;
+    const top = Math.max(...this.columns().map((column) => this.value(column) ?? 0)) || 1;
     return scaleLinear()
       .domain([0, top])
       .range([HEIGHT - PAD.bottom, PAD.top])
@@ -301,12 +338,13 @@ export class ElectricityChartComponent {
     const zero = y(0);
     const slotW = x.bandwidth();
     const barW = Math.min(24, Math.max(6, slotW * 0.62));
-    const selectedIndex = this.selectedIndex();
+    const columns = this.columns();
+    const selectedId = this.bills()[this.selectedIndex()]?.id;
 
-    return this.bills().map((bill, i) => {
-      const cx = (x(bill.id) ?? 0) + slotW / 2;
+    return columns.map((bill, i) => {
+      const cx = (x(bill.key) ?? 0) + slotW / 2;
       const left = cx - barW / 2;
-      const selected = i === selectedIndex;
+      const selected = bill.id === selectedId;
       const strength = selected ? 1 : DIM;
       const value = this.value(bill);
       const top = value === null ? zero : y(value);
@@ -322,21 +360,26 @@ export class ElectricityChartComponent {
         segments.push({ path: column(left, top, barW, zero - top, 'up'), opacity: strength });
       }
 
-      const valueLabel = value === null ? '' : this.label(value);
+      // One label per bill, centred over its columns.
+      const labelled = selected && value !== null && columns[i - 1]?.id !== bill.id;
+      const each = bill.parts > 1 && this.mode() === 'cost' ? ' each' : '';
+      const valueLabel = labelled ? this.label(value) + each : '';
+      const labelCx = cx + ((bill.parts - 1) * x.step()) / 2;
       // Keep the label inside the plot: the newest bill sits against the right edge.
       const half = valueLabel.length * 3.3 + 2;
       return {
         id: bill.id,
+        key: bill.key,
         color: this.colors().get(bill.provider),
         selected,
         segments: segments.filter((segment) => segment.path),
         cx,
-        labelX: Math.min(Math.max(cx, half), this.width() - PAD.right - half),
+        labelX: Math.min(Math.max(labelCx, half), this.width() - PAD.right - half),
         labelY: top - 6,
         valueLabel,
         month: MONTHS[bill.month],
         // The year only where it changes.
-        year: i === 0 || bill.year !== this.bills()[i - 1].year ? `'${String(bill.year).slice(-2)}` : '',
+        year: i === 0 || bill.year !== columns[i - 1].year ? `'${String(bill.year).slice(-2)}` : '',
       };
     });
   });
