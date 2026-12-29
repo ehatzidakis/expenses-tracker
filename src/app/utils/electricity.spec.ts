@@ -44,12 +44,14 @@ describe('billViews', () => {
     expect(view.perDay).toBeCloseTo(10);
     expect(view.powerPrice).toBeCloseTo(0.1);
     expect(view.otherCost).toBeCloseTo(19);
+    expect(view.allInPrice).toBeCloseTo(50 / 310);
   });
 
   it('leaves unknown prices unknown', () => {
     const [view] = billViews([bill('2020-01-01', '2020-01-31', 310, { totalCost: 50 })]);
     expect(view.powerPrice).toBeNull();
     expect(view.otherCost).toBeNull();
+    expect(billViews([bill('2020-01-01', '2020-01-31', 310)])[0].allInPrice).toBeNull();
   });
 
   it('names a bill after the month of its middle day', () => {

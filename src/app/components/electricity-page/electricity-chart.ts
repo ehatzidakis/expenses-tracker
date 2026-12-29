@@ -34,7 +34,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** The empty slot before a column that follows missing months. */
 const gapKey = (key: string) => `gap/${key}`;
 
-/** What the columns measure: kWh a day, the bill in euros, or the energy's price per kWh. */
+/** What the columns measure: kWh a day, the bill in euros, or the price per kWh. */
 export type ElectricityChartMode = 'kwh' | 'cost' | 'price';
 
 const TITLES: Record<ElectricityChartMode, string> = {
@@ -222,6 +222,7 @@ const TITLES: Record<ElectricityChartMode, string> = {
             <th scope="col">Power</th>
             <th scope="col">Total</th>
             <th scope="col">Power per kWh</th>
+            <th scope="col">Whole bill per kWh</th>
           </tr>
         </thead>
         <tbody>
@@ -234,6 +235,7 @@ const TITLES: Record<ElectricityChartMode, string> = {
               <td appSensitive="xs">{{ bill.powerCost === null ? 'Unknown' : '€' + (bill.powerCost | number: '1.2-2') }}</td>
               <td appSensitive="xs">{{ bill.totalCost === null ? 'Unknown' : '€' + (bill.totalCost | number: '1.2-2') }}</td>
               <td appSensitive="xs">{{ bill.powerPrice === null ? 'Unknown' : '€' + (bill.powerPrice | number: '1.3-3') }}</td>
+              <td appSensitive="xs">{{ bill.allInPrice === null ? 'Unknown' : '€' + (bill.allInPrice | number: '1.3-3') }}</td>
             </tr>
           }
         </tbody>
@@ -250,10 +252,14 @@ export class ElectricityChartComponent {
   /** Every bill, oldest first. */
   readonly bills = input.required<BillView[]>();
   readonly mode = input<ElectricityChartMode>('kwh');
+  /** Whether €/kWh counts the whole bill rather than power only. */
+  readonly wholeBill = input(false);
   readonly selectedId = input<string | null>(null);
   readonly select = output<string>();
 
-  protected readonly title = computed(() => TITLES[this.mode()]);
+  protected readonly title = computed(() =>
+    this.mode() === 'price' && this.wholeBill() ? 'Whole bill per kWh, per bill' : TITLES[this.mode()],
+  );
 
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   private readonly destroyRef = inject(DestroyRef);
@@ -290,7 +296,9 @@ export class ElectricityChartComponent {
 
   private value(bill: BillView): number | null {
     const mode = this.mode();
-    return mode === 'kwh' ? bill.perDay : mode === 'cost' ? bill.totalCost : bill.powerPrice;
+    if (mode === 'kwh') return bill.perDay;
+    if (mode === 'cost') return bill.totalCost;
+    return this.wholeBill() ? bill.allInPrice : bill.powerPrice;
   }
 
   private label(value: number): string {
