@@ -114,7 +114,7 @@ function change(now: number | null, before: number | null | undefined): number |
           </div>
           <div class="year-price">
             @if (price(); as p) {
-              <div class="flex items-center gap-0.5">
+              <div class="flex items-center">
                 <p
                   class="type-wide text-[30px] font-bold leading-none tracking-[-0.02em] text-ink"
                   appSensitive
@@ -125,26 +125,26 @@ function change(now: number | null, before: number | null | undefined): number |
                   <!-- The negative margins keep the 44px target from pushing the figures apart. -->
                   <button
                     type="button"
-                    class="price-swap -my-2 -mr-2.5 flex size-11 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink cursor-pointer"
+                    class="price-swap -my-2 -mr-3.5 -ml-0.5 flex size-11 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink cursor-pointer"
                     [attr.aria-label]="p.whole ? 'Show power only per kWh' : 'Show the whole bill per kWh'"
                     (click)="wholeBill.set(!p.whole)"
                   >
                     <!-- Half a turn lands the icon on itself, so it only moves when pressed. -->
                     <svg
-                      class="h-4 w-6 transition-transform duration-200 motion-reduce:transition-none"
+                      class="h-6 w-4 transition-transform duration-200 motion-reduce:transition-none"
                       [class.rotate-180]="p.whole"
-                      viewBox="0 0 24 16"
+                      viewBox="0 0 16 24"
                       aria-hidden="true"
                     >
                       @for (turn of [0, 180]; track turn) {
-                        <g [attr.transform]="'rotate(' + turn + ' 12 8)'">
+                        <g [attr.transform]="'rotate(' + turn + ' 8 12)'">
                           <path
-                            d="M5 4.2A5 5 0 0 1 8 3h8a5 5 0 0 1 4.9 4"
+                            d="M11.8 5A5 5 0 0 1 13 8v8a5 5 0 0 1-4 4.9"
                             fill="none"
                             stroke="currentColor"
                             stroke-width="2"
                           />
-                          <path d="M18 6.4h6l-3 4z" fill="currentColor" />
+                          <path d="M9.6 18v6l-4-3z" fill="currentColor" />
                         </g>
                       }
                     </svg>
@@ -196,7 +196,11 @@ function change(now: number | null, before: number | null | undefined): number |
               {{ bill.totalCost === null ? 'Whole bill unknown' : '€' + (bill.totalCost | number: '1.2-2') + ' bill' }}
               ·
               {{ bill.powerCost === null ? 'power unknown' : '€' + (bill.powerCost | number: '1.2-2') + ' power' }}
-              @if (bill.powerPrice !== null) {
+              @if (price()?.whole) {
+                @if (bill.allInPrice !== null) {
+                  · €{{ bill.allInPrice | number: '1.3-3' }} per kWh, whole bill
+                }
+              } @else if (bill.powerPrice !== null) {
                 · €{{ bill.powerPrice | number: '1.3-3' }} per kWh
               }
             </p>
@@ -206,6 +210,7 @@ function change(now: number | null, before: number | null | undefined): number |
         <app-electricity-chart
           [bills]="bills()"
           [mode]="mode()"
+          [wholeBill]="price()?.whole ?? false"
           [selectedId]="selected()?.id ?? null"
           (select)="selectedId.set($event)"
         />
@@ -383,7 +388,7 @@ export class ElectricityPageComponent {
 
   readonly mode = signal<ElectricityChartMode>('kwh');
   readonly selectedId = signal<string | null>(null);
-  /** Whether the price per kWh at the top counts the whole bill rather than power only. */
+  /** Whether prices per kWh, at the top and in the chart, count the whole bill rather than power only. */
   readonly wholeBill = signal(false);
   readonly showAll = signal(false);
   readonly loggedOpen = signal(false);

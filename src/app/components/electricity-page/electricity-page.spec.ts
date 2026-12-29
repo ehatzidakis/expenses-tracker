@@ -155,6 +155,20 @@ describe('ElectricityPageComponent', () => {
       expect(price()).toContain('power only');
     });
 
+    it('swaps the €/kWh chart and the picked bill with it', async () => {
+      await render([BILLS[0]]);
+      fixture.componentInstance.mode.set('price');
+      await fixture.whenStable();
+      const chart = () => el.querySelector('app-electricity-chart svg')!;
+      const readout = () => el.querySelector('.bill-readout')!.textContent!.replace(/\s+/g, ' ');
+      expect(chart().textContent).toContain('€0.100');
+      expect(readout()).toContain('€0.100 per kWh');
+      swap()!.click();
+      await fixture.whenStable();
+      expect(chart().textContent).toContain('€0.200');
+      expect(readout()).toContain('€0.200 per kWh, whole bill');
+    });
+
     it('compares the price it shows with the same price the year before', async () => {
       await render([
         bill('2020-01-02', '2020-12-31'),

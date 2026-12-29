@@ -12,6 +12,8 @@ export interface BillView extends ElectricityBill {
   perDay: number;
   /** € per kWh for the energy alone. */
   powerPrice: number | null;
+  /** € per kWh for the whole bill. */
+  allInPrice: number | null;
   /** The whole bill minus the energy. */
   otherCost: number | null;
   /** The month (0–11) and year of the bill's middle day: what the bill is called on the chart. */
@@ -80,6 +82,7 @@ export function billViews(bills: ElectricityBill[]): BillView[] {
         days,
         perDay: bill.kwh / days,
         powerPrice: bill.powerCost === null ? null : bill.powerCost / bill.kwh,
+        allInPrice: bill.totalCost === null ? null : bill.totalCost / bill.kwh,
         otherCost:
           bill.powerCost === null || bill.totalCost === null
             ? null

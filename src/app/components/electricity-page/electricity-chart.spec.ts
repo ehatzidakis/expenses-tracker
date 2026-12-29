@@ -44,6 +44,27 @@ describe('ElectricityChartComponent', () => {
     expect(el.querySelectorAll('svg path')).toHaveLength(2);
   });
 
+  it('draws the whole bill per kWh when asked, and says so', async () => {
+    await render('price');
+    expect(fixture.componentInstance.bars()[2].valueLabel).toBe('€0.133');
+    fixture.componentRef.setInput('wholeBill', true);
+    await fixture.whenStable();
+    // The bill with no power price has a total, so it now has a column too.
+    expect(el.querySelectorAll('svg path')).toHaveLength(3);
+    expect(fixture.componentInstance.bars()[2].valueLabel).toBe('€0.200');
+    expect(el.querySelector('svg')?.getAttribute('aria-label')).toContain('Whole bill');
+  });
+
+  it('leaves kWh and Cost alone when asked for the whole bill', async () => {
+    for (const mode of ['kwh', 'cost'] as const) {
+      await render(mode);
+      const before = JSON.stringify(fixture.componentInstance.bars());
+      fixture.componentRef.setInput('wholeBill', true);
+      await fixture.whenStable();
+      expect(JSON.stringify(fixture.componentInstance.bars())).toBe(before);
+    }
+  });
+
   it('stacks power and other charges, or the whole bill when the split is unknown', async () => {
     await render('cost');
     expect(el.querySelectorAll('svg path')).toHaveLength(5);
